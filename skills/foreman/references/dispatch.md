@@ -41,9 +41,12 @@ SKILLS: load <skills> before starting.
 GOAL: <one line>
 ACCEPTANCE CRITERIA: <checklist from the issue>
 SCOPE: may edit <files/modules>; must not touch <...>.  NON-GOALS: <...>
-VALIDATION: <failing test(s) for AC x,y first | existing check <cmd> | no-new-test: <why>>; focused cmd: <cmd>; nothing broader.
+VALIDATION: <changed behavior at risk → smallest check and exact command | no local check → why the diff or existing evidence suffices>.
 DONE WHEN: <criteria met + evidence>; then follow your role section in AGENTS.md.
 ```
+
+- Scope each command to the changed behavior and affected consumers. Keep the `AGENTS.md` red/green requirement for standard/deep behavior changes. For an uncovered criterion, extend an existing test if it fits; otherwise add one focused test.
+- Reuse evidence across roles while the relevant code, tests, inputs, and environment are unchanged. Recheck only what a fix affects. Do not duplicate CI locally just for confirmation; run a full suite locally only if the project explicitly requires it.
 
 ## Reports
 
@@ -53,6 +56,10 @@ On a host notification or worker wake-up message, read the newest comments on th
 
 - **To answer a question, or to start a fix pass:** use *follow up* to send the answer or the accepted findings, together with the same VALIDATION line.
 - **When there is no comment, or the host reports an error:** read the host's status or log, and handle it as a stuck worker.
+
+## Owner gates
+
+Set `needs:owner` and post the question on the issue. Ask the owner directly in the active conversation, with the impact and a recommendation; group questions when practical. Keep independent work moving without assuming an answer. On restart, re-ask unresolved questions. Record answers on GitHub before resuming blocked work.
 
 ## Reviewer brief
 

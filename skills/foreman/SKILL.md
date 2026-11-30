@@ -62,7 +62,7 @@ On each owner instruction or worker notification, reconcile the run within its o
    - reject a finding that fails the guardrails gate;
    - send a small in-scope fix to the same builder: one fix pass, then a delta-only recheck;
    - send anything large or out of scope to a new issue or `needs:owner`.
-6. **Merge** when the lane and CI gates pass (only exact baseline exemptions):
+6. **Merge** after the lane and [project gates](references/baseline.md#merge-gate) pass:
    - `gh pr merge --squash --delete-branch`;
    - close the issue with a one-line evidence comment;
    - stop the issue's workers and release their checkouts with the host's stop verb.
@@ -70,8 +70,7 @@ On each owner instruction or worker notification, reconcile the run within its o
    - `BLOCKED:` comment, host `blocked`, or `error`: read it once, then answer with follow up, or replace the worker;
    - no progress: interrupt it, then one steering follow-up;
    - two failures: escalate the lane.
-8. **Owner gates.** Set `needs:owner`, comment the exact question in one line, and keep working on other ready issues.
-
+8. **Owner gates.** Resolve [owner questions](references/dispatch.md#owner-gates) before resuming blocked work.
 9. **Verify the epic goal.** Dispatch the final issue as verifier-only at the integrated default-branch SHA (no PR or builder; use an isolated checkout). Close it and the epic only on pass. On failure, record a numbered extend round on the epic, file in-scope gaps as sub-issues, and block verification on those issues using both edge forms. Retry after they close. At most two rounds; then set `needs:owner`. Escalate out-of-scope gaps immediately.
 
 ## Look up

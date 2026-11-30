@@ -4,6 +4,9 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+- Foreman scopes local checks to affected behavior, carries forward still-valid evidence, and avoids refreshing PRs for unrelated default-branch changes. Required project checks still apply.
+- Foreman asks the owner directly about blocked decisions and records answers on GitHub before resuming.
+
 ## 0.3.0 - 2026-11-24
 
 No re-init needed: the `AGENTS.md` template and labels are unchanged.
