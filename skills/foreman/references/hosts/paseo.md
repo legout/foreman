@@ -26,6 +26,8 @@ On a remote daemon, paths are the daemon's own. Send the brief inline, because t
    - `notifyOnFinish: true`;
    - `initialPrompt`: `Read and execute <brief-path>`, or the brief text itself.
 
+If `create_agent` times out or errors, the agent may still have started (it happens under load). Before retrying, call `list_agents` and look for an agent with the same `factory`/`issue`/`role` labels; reuse it if it exists instead of creating a second one. If you still end up with a duplicate, archive the newer one.
+
 If the user has configured `list_profiles`, those profiles do not replace the factory profile. Use their notes only to learn the right `modeId`.
 
 For read-only roles, pick the provider's plan or read-only mode from `list_providers`/`inspect_provider` (for example opencode `Plan`, codex `Default Permissions`), and state "read-only" in the brief. Pi lists no modes: use the provider `pi-readonly` if `list_providers` shows it enabled (Pi launched with `--exclude-tools edit,write,ast_grep_replace`, see the README); its model value is `pi-readonly/<provider/model>`. Otherwise the brief alone enforces read-only; say so in the dispatch comment.
@@ -47,7 +49,7 @@ When a worker reports a PR, call `subscribe_change_request { url: <PR url> }`. P
 
 ## Stuck-worker heartbeat
 
-A worker that hangs never finishes, so `notifyOnFinish` never fires. While any worker runs, keep one heartbeat:
+A worker that hangs never finishes, so `notifyOnFinish` never fires. While any worker runs, keep one heartbeat. Paseo skips a beat while you are mid-turn, so it only fires while you are idle and waiting, which is when it is needed:
 
 `create_heartbeat { name: "foreman-<repo>", cron: "*/30 * * * *", expiresIn: "6h", prompt: "Foreman heartbeat: check stuck workers" }`
 
