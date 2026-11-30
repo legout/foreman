@@ -28,7 +28,7 @@ On a remote daemon, paths are the daemon's own. Send the brief inline, because t
 
 If the user has configured `list_profiles`, those profiles do not replace the factory profile. Use their notes only to learn the right `modeId`.
 
-For read-only roles, pick the provider's plan or read-only mode from `list_providers`/`inspect_provider` (for example opencode `Plan`, codex `Default Permissions`), and state "read-only" in the brief. Pi lists no modes: use the provider `pi-readonly` if `list_providers` shows it enabled (Pi launched with `--exclude-tools edit,write`, see the README); its model value is `pi-readonly/<provider/model>`. Otherwise the brief alone enforces read-only; say so in the dispatch comment.
+For read-only roles, pick the provider's plan or read-only mode from `list_providers`/`inspect_provider` (for example opencode `Plan`, codex `Default Permissions`), and state "read-only" in the brief. Pi lists no modes: use the provider `pi-readonly` if `list_providers` shows it enabled (Pi launched with `--exclude-tools edit,write,ast_grep_replace`, see the README); its model value is `pi-readonly/<provider/model>`. Otherwise the brief alone enforces read-only; say so in the dispatch comment.
 
 ## Follow up, yield, stop
 

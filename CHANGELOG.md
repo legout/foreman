@@ -7,7 +7,7 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 - Foreman scopes local checks to affected behavior, carries forward still-valid evidence, and avoids refreshing PRs for unrelated default-branch changes. Required project checks still apply.
 - Foreman asks the owner directly about blocked decisions and records answers on GitHub before resuming.
 - Paseo: Foreman subscribes to each worker PR (`subscribe_change_request`) and yields for CI and reviews instead of watching runs; a heartbeat while workers run detects hung workers.
-- Paseo: read-only Pi roles use an optional `pi-readonly` provider (`--exclude-tools edit,write`) when it is configured.
+- Paseo: read-only Pi roles use an optional `pi-readonly` provider (`--exclude-tools edit,write,ast_grep_replace`) when it is configured.
 - Status view: Paseo workers match on their `factory`/`issue`/`role` labels, so free-form titles count; in RPC hosts such as Paseo, `/factory-status` posts a plan snapshot to the chat instead of failing.
 
 ## 0.3.0 - 2026-11-24

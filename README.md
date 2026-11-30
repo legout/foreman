@@ -54,10 +54,10 @@ Open an agent in your project inside Herdr, Paseo, or BB. This session is the Fo
 **Read-only Pi workers on Paseo:** Pi has no Paseo modes, so a reviewer's read-only rule lives only in its brief. To enforce it, add a derived provider to `~/.paseo/config.json` under `agents.providers`, then run `paseo reload`:
 
 ```json
-"pi-readonly": { "extends": "pi", "label": "Pi (read-only)", "command": ["pi", "--exclude-tools", "edit,write"] }
+"pi-readonly": { "extends": "pi", "label": "Pi (read-only)", "command": ["pi", "--exclude-tools", "edit,write,ast_grep_replace"] }
 ```
 
-Foreman uses it for read-only roles when `list_providers` shows it enabled. It removes the edit and write tools; `bash` stays available, so it stops accidental edits but is not a sandbox.
+Foreman uses it for read-only roles when `list_providers` shows it enabled. It removes the edit, write and pi-lens `ast_grep_replace` tools; `bash` stays available, so it stops accidental edits but is not a sandbox.
 
 Your part during a run: answer issues labelled `needs:owner`. You can message the Foreman session at any time; it picks up new instructions between worker reports.
 
