@@ -68,7 +68,7 @@ On each owner instruction or worker notification, reconcile the run within its o
    - stop the issue's workers and release their checkouts with the host's stop verb.
 7. **Stuck workers:**
    - `BLOCKED:` comment, host `blocked`, or `error`: read it once, then answer with follow up, or replace the worker;
-   - no progress: interrupt it, then one steering follow-up;
+   - no progress (on hosts that cannot report a hang, detected by the adapter's heartbeat): interrupt it, then one steering follow-up;
    - two failures: escalate the lane.
 8. **Owner gates.** Resolve [owner questions](references/dispatch.md#owner-gates) before resuming blocked work.
 9. **Verify the epic goal.** Dispatch the final issue as verifier-only at the integrated default-branch SHA (no PR or builder; use an isolated checkout). Close it and the epic only on pass. On failure, record a numbered extend round on the epic, file in-scope gaps as sub-issues, and block verification on those issues using both edge forms. Retry after they close. At most two rounds; then set `needs:owner`. Escalate out-of-scope gaps immediately.

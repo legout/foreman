@@ -94,12 +94,21 @@ export function herdrWorkers(json: any, worktrees: Set<string>): Worker[] {
 	return out;
 }
 
-export function paseoWorkers(json: any, worktrees: Set<string>, home: string): Worker[] {
+/** Labels `factory/issue/role` (set by the Paseo adapter) decide; unlabeled agents fall back to name + worktree. */
+export function paseoWorkers(json: any, worktrees: Set<string>, home: string, repo?: string): Worker[] {
 	const out: Worker[] = [];
 	for (const a of Array.isArray(json) ? json : []) {
-		const w = workerName(a.name);
-		const cwd = typeof a.cwd === "string" ? a.cwd.replace(/^~(?=\/|$)/, home) : undefined;
-		if (!w || !inPaths(cwd, worktrees)) continue;
+		const l = a.labels ?? {};
+		let w: { role: string; issue: number } | undefined;
+		if (l.factory !== undefined) {
+			const issue = Number(l.issue);
+			if (!repo || l.factory !== repo || !ROLES.includes(l.role) || !Number.isInteger(issue)) continue;
+			w = { role: l.role, issue };
+		} else {
+			const cwd = typeof a.cwd === "string" ? a.cwd.replace(/^~(?=\/|$)/, home) : undefined;
+			w = workerName(a.name);
+			if (!w || !inPaths(cwd, worktrees)) continue;
+		}
 		const status = matchStatus(a.status, [[/run|work|busy/, "working"], [/^idle$/, "idle"], [/^closed$/, "exited"], [/^error$/, "error"], [/perm|block/, "blocked"]]);
 		out.push({ host: "paseo", id: a.shortId ?? a.id, ...w, status, model: String(a.provider ?? "").replace(/^pi\//, "") || undefined, thinking: a.thinking ?? undefined });
 	}

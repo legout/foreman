@@ -7,6 +7,7 @@ import {
 	layers,
 	parseArgvModel,
 	parseIssue,
+	paseoWorkers,
 	runIssueNumbers,
 	widgetLines,
 	type Issue,
@@ -90,6 +91,21 @@ test("herdr: name and repo worktree must both match", () => {
 	const argv = ["/usr/bin/zsh", "-lic", "exec pi --name builder-ui-57 --model claude-code/claude-fable-5-2 --thinking high --no-skills"];
 	assert.deepEqual(parseArgvModel(argv), { model: "claude-code/claude-fable-5-2", thinking: "high" });
 	assert.deepEqual(parseArgvModel(["sh", "-lic", "exec codex -m gpt-6 -c model_reasoning_effort=xhigh -a never"]), { model: "gpt-6", thinking: "xhigh" });
+});
+
+test("paseo: factory labels win, name and worktree are the fallback", () => {
+	const ls = [
+		// real shape: label-tagged worker in a Paseo-managed worktree, free-form title
+		{ shortId: "0046b75", name: "verifier-15-sichtabnahme", provider: "pi/openai-codex/gpt-6.1-terra", thinking: "medium", status: "running",
+			cwd: "~/.local/state/worktrees/2d7kmxkq/15-sichtabnahme", labels: { factory: "tt-web", issue: "15", role: "verifier" } },
+		{ shortId: "aaa", name: "builder-16", status: "idle", cwd: "/w/16", labels: { factory: "other-repo", issue: "16", role: "builder" } },
+		{ shortId: "bbb", name: "builder-17", status: "idle", cwd: "/w/17", labels: {} },
+	];
+	const ws = paseoWorkers(ls, new Set(["/w/16", "/w/17"]), "/home/v", "tt-web");
+	assert.deepEqual(ws.map((w) => [w.id, w.role, w.issue, w.status, w.model]), [
+		["0046b75", "verifier", 15, "working", "openai-codex/gpt-6.1-terra"],
+		["bbb", "builder", 17, "idle", undefined],
+	]);
 });
 
 test("activation: workers stay quiet", () => {

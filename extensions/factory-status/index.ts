@@ -53,6 +53,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 	let pinnedEpic: number | undefined;
 	const runIssues = new Set<number>();
 	let timer: ReturnType<typeof setInterval> | undefined;
+	let firstTick: Promise<void> = Promise.resolve();
 	let abort = new AbortController();
 	let gen = 0; // bumped by start/stop; collectors of an older generation must not write shared state
 	let busy = { gh: false, hosts: false, epics: false };
@@ -123,7 +124,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 			}
 			if (hosts.paseo) {
 				try {
-					found.push(...paseoWorkers(JSON.parse(await exec("paseo", ["ls", "--json"])), worktrees, homedir()));
+					found.push(...paseoWorkers(JSON.parse(await exec("paseo", ["ls", "--json"])), worktrees, homedir(), repo?.name));
 					mark("paseo");
 				} catch (e) {
 					mark("paseo", e);
@@ -168,16 +169,19 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		return openIssues.filter((i) => (i.subTotal ?? 0) > 0 && (i.subDone ?? 0) < (i.subTotal ?? 0)).slice(0, 3).map((i) => i.number);
 	};
 
+	async function ensureRepo() {
+		if (repo) return;
+		const nwo = (await exec("gh", ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"])).trim();
+		const [owner, name] = nwo.split("/");
+		repo = { owner, name };
+	}
+
 	async function refreshGithub() {
 		if (busy.gh) return;
 		busy.gh = true;
 		const g = gen;
 		try {
-			if (!repo) {
-				const nwo = (await exec("gh", ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"])).trim();
-				const [owner, name] = nwo.split("/");
-				repo = { owner, name };
-			}
+			await ensureRepo();
 			const r = await gql(Q_OPEN);
 			if (g !== gen) return;
 			// biome-ignore lint: GraphQL node shape
@@ -302,9 +306,10 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		abort = new AbortController(); // fresh generation before any exec; the old one stays aborted
 		busy = { gh: false, hosts: false, epics: false };
 		hosts = { hc: await has("hc"), paseo: await has("paseo") };
+		if (hosts.paseo) await ensureRepo().catch(() => {}); // Paseo workers match on labels.factory = repo name
 		if (!active || g !== gen) return;
-		void tick(true);
-		timer = setInterval(() => void tick(), HOST_MS);
+		firstTick = tick(true);
+		if (ctx?.mode === "tui") timer = setInterval(() => void tick(), HOST_MS); // RPC hosts (Paseo) show no widget: refresh on demand only
 	}
 
 	function stop() {
@@ -333,6 +338,27 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		else if (!decision && active) stop();
 	}
 
+	// RPC clients such as Paseo drop widgets and overlays but show notify: print one snapshot of the plan.
+	async function snapshot(args: string, c: ExtensionContext) {
+		const [cmd, arg] = args.trim().split(/\s+/);
+		if (cmd === "epic") pinnedEpic = arg && arg !== "auto" ? Number(arg.replace("#", "")) || undefined : undefined;
+		const wasActive = active;
+		if (!root) {
+			try {
+				root = (await exec("git", ["rev-parse", "--show-toplevel"])).trim();
+			} catch {
+				root = c.cwd;
+			}
+		}
+		if (wasActive) await tick(true);
+		else {
+			await start();
+			await firstTick;
+			stop();
+		}
+		c.ui.notify(view ? ["Foreman status", ...planLines(view)].join("\n") : "factory-status: no data", "info");
+	}
+
 	// ---- events ----
 
 	pi.on("session_start", async (_e, c) => {
@@ -357,11 +383,11 @@ export default function factoryStatus(pi: ExtensionAPI) {
 	pi.registerCommand("factory-status", {
 		description: "Foreman status: overlay of the plan; on | off | refresh | epic <n|auto>",
 		handler: async (args, c) => {
+			ctx = c;
 			if (c.mode !== "tui") {
-				c.ui.notify("/factory-status needs the interactive TUI", "warning");
+				if (c.hasUI) await snapshot(args, c);
 				return;
 			}
-			ctx = c;
 			const [cmd, arg] = args.trim().split(/\s+/);
 			if (cmd === "on" || cmd === "off") {
 				forced = cmd === "on";

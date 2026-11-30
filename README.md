@@ -46,10 +46,18 @@ Open an agent in your project inside Herdr, Paseo, or BB. This session is the Fo
 
 1. **Baseline:** Foreman checks default-branch CI before dispatch. A red baseline goes on the epic; Foreman starts with a baseline fix or asks the owner. Only the same pre-existing check and failure signature can qualify for an exemption, and branch protection still applies.
 2. **Dispatch:** Foreman picks a `quick`, `standard`, `deep`, or read-only `spike` lane. It runs independent tasks in parallel, but won’t start a task with open prerequisites or overlapping write scope. Native dependency edges take precedence over legacy `Depends on #n` text.
-3. **Accept:** Workers report evidence on GitHub. Foreman checks it against each task’s criteria before merging, with independent review and verification where the lane calls for it. When idle, it yields to worker notifications on Herdr, BB, and agent-scoped Paseo, so you can send more instructions.
+3. **Accept:** Workers report evidence on GitHub. Foreman checks it against each task’s criteria before merging, with independent review and verification where the lane calls for it. When idle, it yields to worker notifications on Herdr, BB, and agent-scoped Paseo, so you can send more instructions. On Paseo it also subscribes to each PR, so failing or passing checks and reviews wake it, and a heartbeat catches workers that hang without reporting.
 4. **Verify the goal:** Where the epic has a final verification issue, a verifier checks the integrated result. If it fails, Foreman can file the missing in-scope work and retry for up to two rounds, then marks `needs:owner`. Out-of-scope decisions go to the owner immediately.
 
-**Watching a run in Pi:** in a Foreman project, Pi shows a status block above the editor. It lists running workers with role, issue, model and status, issues waiting on review, CI or you, and what comes next. `/factory-status` opens the whole epic as dependency layers. Plan state comes from GitHub; workers come from Herdr (`hc`), Paseo (`paseo` CLI, local daemon) or BB, matched by name (`<role>-<n>`) and by this repo's worktrees. The view is read-only and stays off in worker sessions. Use `/factory-status off|on|refresh|epic <n>` to control it.
+**Watching a run in Pi:** in a Foreman project, Pi shows a status block above the editor. It lists running workers with role, issue, model and status, issues waiting on review, CI or you, and what comes next. `/factory-status` opens the whole epic as dependency layers. Plan state comes from GitHub; workers come from Herdr (`hc`), Paseo (`paseo` CLI, local daemon) or BB, matched by their `factory`/`issue`/`role` labels on Paseo, otherwise by name (`<role>-<n>`) and this repo's worktrees. The view is read-only and stays off in worker sessions. Use `/factory-status off|on|refresh|epic <n>` to control it. Inside Paseo, Pi runs without its terminal UI, so there is no status block; `/factory-status` posts one plan snapshot into the chat instead.
+
+**Read-only Pi workers on Paseo:** Pi has no Paseo modes, so a reviewer's read-only rule lives only in its brief. To enforce it, add a derived provider to `~/.paseo/config.json` under `agents.providers`, then run `paseo reload`:
+
+```json
+"pi-readonly": { "extends": "pi", "label": "Pi (read-only)", "command": ["pi", "--exclude-tools", "edit,write"] }
+```
+
+Foreman uses it for read-only roles when `list_providers` shows it enabled. It removes the edit and write tools; `bash` stays available, so it stops accidental edits but is not a sandbox.
 
 Your part during a run: answer issues labelled `needs:owner`. You can message the Foreman session at any time; it picks up new instructions between worker reports.
 
