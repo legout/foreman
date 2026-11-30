@@ -26,7 +26,7 @@ On a remote daemon, paths are the daemon's own. Send the brief inline, because t
    - `notifyOnFinish: true`;
    - `initialPrompt`: `Read and execute <brief-path>`, or the brief text itself.
 
-If `create_agent` times out or errors, the agent may still have started (it happens under load). Before retrying, call `list_agents` and look for an agent with the same `factory`/`issue`/`role` labels; reuse it if it exists instead of creating a second one. If you still end up with a duplicate, archive the newer one.
+If `create_agent` times out or errors, the agent may still have started (it happens under load). Before retrying, call `list_agents { cwd: <the workspace cwd>, includeBackground: true }` and look for an agent with the same `factory`/`issue`/`role` labels (without `cwd`, `list_agents` shows only your own directory, so it misses workers); reuse it if it exists instead of creating a second one. If you still end up with a duplicate, archive the newer one.
 
 If the user has configured `list_profiles`, those profiles do not replace the factory profile. Use their notes only to learn the right `modeId`.
 
