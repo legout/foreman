@@ -2,8 +2,7 @@
 
 Load the `bb-cli` skill for command syntax. `bb guide threads` and `bb <cmd> --help` are the authority on flags.
 
-- BB environments own their worktrees, so never hand-place a worktree.
-- Pass `--json` to every command, and parse only stdout.
+Use BB-managed worktrees for writers. Pass `--json` and parse stdout only.
 
 ## Place and start
 
@@ -16,19 +15,16 @@ bb thread spawn --json --parent-self --project <project-id> --title "<role>-<n>"
   --permission-mode full --prompt-file - < <brief-path>
 ```
 
-- **`<provider>`:** use `pi` for Pi entries. `bb provider list --json` shows the others: `codex`, `acp-omp`, `acp-opencode`, `acp-hermes-agent`.
-- **`<model>` and `<t>`:** must come from `bb provider models <provider> --json`, which run on the machine that executes the thread.
-- **Unsupported model or level:** if the exact pair is missing, fall back along the profile's chain.
-- **Permission mode:** `pi` accepts only `full`. Other providers may take `accept-edits`.
-- **Project:** resolve `<project-id>` with `bb project list --json`. Create the project with `bb project create --root <repo>` only if the authority section in `AGENTS.md` allows it.
-- **Record:** keep the returned thread `id`. The environment, its `path`, and its `branchName` appear under `environment` in the output of `bb thread show <id> --json`.
+- Resolve project with `bb project list --json`; create one only if `AGENTS.md` allows it.
+- Discover provider and model with `bb provider list --json` and `bb provider models <provider> --json` for the worker machine. Pi uses `pi` and requires `full`; other providers may take `accept-edits`.
+- Record the returned thread and environment IDs. Check path and branch with `bb thread show <id> --json`.
 
-**Branch.** The worker's first step is `git switch -c issue/<n>-<slug>` inside its environment, before any write. BB names the environment branch itself, so this keeps the factory's branch names.
+**Branch.** BB names the new environment's branch. After preflight, switch it to the factory branch with `git switch -c issue/<n>-<slug>` before editing. For the next writer, spawn with `--environment <environment-id>` instead of `--new-environment`/`--base-branch`; keep the existing factory branch.
 
-**Reviewer or verifier.** Spawn it without `--new-environment`, using `--environment <path>` for a detached checkout at the PR head. Create that checkout yourself, outside any writer's environment:
+**Reviewer or verifier.** Spawn it without `--new-environment`, using `--environment <path>` for a detached checkout at the target SHA. Create that checkout yourself, outside any writer's environment:
 
 ```sh
-git worktree add --detach "${XDG_STATE_HOME:-$HOME/.local/state}/worktrees/<repo>/<n>-r" <head-sha>
+git worktree add --detach "${XDG_STATE_HOME:-$HOME/.local/state}/worktrees/<repo>/<n>-<role>-<launch>" <head-sha>
 ```
 
 Never point a reviewer or verifier at a writer's environment.
@@ -37,10 +33,10 @@ Never point a reviewer or verifier at a writer's environment.
 
 | Verb | Command |
 |---|---|
-| follow up | `bb thread tell <id> --mode auto --message-file -` (`auto` steers a live turn, or else starts a new one; plain `steer` cannot reach an idle worker) |
-| yield | End your turn and resume on parent notifications from child threads. |
+| follow up | `bb thread tell <id> --mode auto --message-file -`; don't resend a `queued` send |
+| yield | End your turn; child notifications wake you. |
 | status | `bb thread show <id> --json`, `bb thread output <id>`, `bb thread log <id>` |
-| stop | `bb thread stop <id>` |
+| close worker | `bb thread stop <id>` releases the runtime and preserves the environment. |
+| release checkout | After merge or rejection, when the checkout is safe to remove, archive the thread with `bb thread archive <id>`. Delete any remaining managed environment with `bb environment delete <env-id>` only then. |
 
-- A `queued` send is not a failure, so do not resend it.
-- After a merge or rejection, run `bb thread archive <id>`, then `bb environment delete <env-id>`. The delete removes the worktree, but the branch stays.
+Do not archive at report time: BB archival can retire the worktree, including uncommitted changes.

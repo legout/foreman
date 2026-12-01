@@ -1,7 +1,5 @@
 # Dispatch
 
-The work is the same on every host. Only how you place, start, follow up with, wait for, and stop a worker depends on the host, and the host adapter covers those steps.
-
 ## Host
 
 Pick the first host whose check passes, then read only its adapter.
@@ -15,20 +13,11 @@ Pick the first host whose check passes, then read only its adapter.
 - If the owner names a host, use that host even when detection would pick another.
 - If no check passes, stop and tell the owner that no supported host was found.
 
-Each adapter defines five verbs:
+## Placement and launch
 
-- **place**: give the worker an isolated checkout;
-- **start**: launch the worker with the profile's CLI, model, and thinking level;
-- **follow up**: send the worker another message;
-- **yield**: end the turn when the host can wake you; otherwise use its blocking fallback;
-- **stop**: end the worker.
-
-Every adapter follows the same rules:
-
-- **One writer per isolated checkout.** A tester and then a builder may share one branch, but only one after the other. A reviewer or verifier gets its own read-only checkout at the PR head.
-- **Prefer the host's own worktree placement.** Use the host's own worktree placement; do not hand-place worktrees under the host. Before the worker writes anything, check its cwd, branch, and base in a no-write preflight.
-- **Start each worker fresh, with a brief.** Never reuse an existing agent, and never use one-shot or print mode.
-- **Map the profile entry through the host.** The host's live model list is the source of truth. If the exact model and thinking level are not available, fall back to the next entry in the profile chain, and name the fallback in the issue comment. Never guess an alias.
+- Use host-managed placement where available. One writer per isolated checkout; successive writers reuse it. Give reviewers and verifiers separate read-only checkouts at the PR head or integrated verification SHA.
+- Before any write, check the worker's cwd, branch, and base against the brief.
+- Launch fresh interactive workers, not one-shot or print sessions. Resolve model and thinking through the live host catalog; name any profile fallback in the issue comment. Don't guess aliases.
 
 ## Brief
 
@@ -42,7 +31,7 @@ GOAL: <one line>
 ACCEPTANCE CRITERIA: <checklist from the issue>
 SCOPE: may edit <files/modules>; must not touch <...>.  NON-GOALS: <...>
 VALIDATION: <changed behavior at risk → smallest check and exact command | no local check → why the diff or existing evidence suffices>.
-DONE WHEN: <criteria met + evidence>; then follow your role section in AGENTS.md.
+DONE WHEN: <criteria met + evidence>; report per your role in AGENTS.md and end the turn. A fresh worker handles any next pass.
 ```
 
 - Scope each command to the changed behavior and affected consumers. Keep the `AGENTS.md` red/green requirement for standard/deep behavior changes. For an uncovered criterion, extend an existing test if it fits; otherwise add one focused test.
@@ -50,12 +39,11 @@ DONE WHEN: <criteria met + evidence>; then follow your role section in AGENTS.md
 
 ## Reports
 
-Workers post evidence on the PR (or the issue if there is no PR), or post `BLOCKED:` with a question on the issue. Then they use any wake-up step in their brief and end their turn.
+Workers post evidence on the PR (issue if no PR), or `BLOCKED:` with a question on the issue. They send any briefed wake-up and end their turn. Give a fresh worker the answer or accepted findings and scoped validation after closing the reporting worker. Use the adapter's follow-up verb only to steer a worker still in flight.
 
-On a host notification or worker wake-up message, read the newest comments on the issue and PR. Then:
+## Stuck workers
 
-- **To answer a question, or to start a fix pass:** use *follow up* to send the answer or the accepted findings, together with the same VALIDATION line.
-- **When there is no comment, or the host reports an error:** read the host's status or log, and handle it as a stuck worker.
+If a notification has no report, inspect host status or logs. For `BLOCKED:`, read the report and close the worker as usual. For host `blocked` or `error` without a report, read the reason once and answer or replace the worker. If the host or adapter heartbeat shows no progress, interrupt and give one steering follow-up. After two failures, escalate the lane.
 
 ## Owner gates
 

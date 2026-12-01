@@ -10,9 +10,7 @@ Call `create_workspace` with:
 - `branchName: "issue/<n>-<slug>"`, `worktreeSlug: "<n>-<slug>"`, `baseBranch: "origin/main"`;
 - the project's `projectId` or `path`.
 
-For a reviewer or verifier, use `mode: "checkout-pr"` with `prNumber`. Record the returned `workspaceId` and `cwd`. Paseo places the worktree under its `worktrees.root` and names the branch exactly as you gave it.
-
-On a remote daemon, paths are the daemon's own. Send the brief inline, because the agent cannot read local files.
+For PR review or verification, use `mode: "checkout-pr"` with `prNumber`. For epic verification without a PR, use `branch-off` with the integrated SHA as `baseBranch` and a temporary branch. Record `workspaceId` and `cwd`; reuse that `workspaceId` for a fresh writer on the existing issue branch. On remote daemons, send the brief inline.
 
 ## Start
 
@@ -26,7 +24,7 @@ On a remote daemon, paths are the daemon's own. Send the brief inline, because t
    - `notifyOnFinish: true`;
    - `initialPrompt`: `Read and execute <brief-path>`, or the brief text itself.
 
-If `create_agent` times out or errors, the agent may still have started (it happens under load). Before retrying, call `list_agents { cwd: <the workspace cwd>, includeBackground: true }` and look for an agent with the same `factory`/`issue`/`role` labels (without `cwd`, `list_agents` shows only your own directory, so it misses workers); reuse it if it exists instead of creating a second one. If you still end up with a duplicate, archive the newer one.
+After a launch error or timeout, call `list_agents { cwd: <workspace cwd>, includeBackground: true }` before retrying. Without `cwd`, the list can miss the worker. If the intended launch already exists (match `factory`/`issue`/`role`), use it; archive the newer agent if you created a duplicate.
 
 If the user has configured `list_profiles`, those profiles do not replace the factory profile. Use their notes only to learn the right `modeId`.
 
@@ -39,7 +37,9 @@ For read-only roles, pick the provider's plan or read-only mode from `list_provi
 | follow up | `send_agent_prompt { agentId, prompt }` (`paseo send <id> "<msg>"`) |
 | yield | End your turn and resume on the `notifyOnFinish` callback or a PR update; never poll. Without agent scope, use `paseo wait <id>` per agent. |
 | status | `paseo inspect <id>` (shows the effective provider, model, and thinking level), `paseo logs <id>` |
-| stop | `paseo stop <id>`; after a merge or rejection, `archive_workspace` removes the agent and its worktree, but the branch stays |
+| interrupt | `paseo stop <id>` interrupts a running turn. |
+| close worker | `archive_agent { agentId }` (`paseo archive <id>`); leave the workspace intact. |
+| release checkout | `archive_workspace` (`paseo workspace archive <workspace-id>`) can remove the worktree. Use only after merge or rejection, when safe to remove. |
 
 A permission request from an agent comes back as a notification. Answer it only when the authority section of `AGENTS.md` grants the action; otherwise, set `needs:owner`.
 
@@ -53,8 +53,4 @@ A worker that hangs never finishes, so `notifyOnFinish` never fires. While any w
 
 `create_heartbeat { name: "foreman-<repo>", cron: "*/30 * * * *", expiresIn: "6h", prompt: "Foreman heartbeat: check stuck workers" }`
 
-On each beat, call `get_agent_status` and `get_agent_activity { limit: 3 }` for every live worker. A worker counts as *no progress* if it is still running and its newest activity predates the previous beat, or if it is idle with no new report on GitHub; handle it per the skill's stuck-worker step. A pending permission counts as blocked. When the last worker stops, call `delete_heartbeat`. Heartbeats cannot be listed, so record the returned id in the epic's run comment; after a restart, delete that id if you have it, then create a new heartbeat. `expiresIn` bounds any orphan.
-
-## Status view
-
-`/factory-status` works inside Paseo too. Pi runs there in RPC mode, which drops the widget and overlay, so the command posts one plan snapshot as a notification in the chat. Workers are matched by their `factory`/`issue`/`role` labels, so free-form titles still count.
+On each beat, call `get_agent_status` and `get_agent_activity { limit: 3 }` for every live worker. A worker counts as *no progress* if it is still running and its newest activity predates the previous beat, or if it is idle with no new report on GitHub; handle it per [the stuck-worker step](../dispatch.md#stuck-workers). A pending permission counts as blocked. When the last worker stops, call `delete_heartbeat`. Heartbeats cannot be listed, so record the returned id in the epic's run comment; after a restart, delete that id if you have it, then create a new heartbeat. `expiresIn` bounds any orphan.

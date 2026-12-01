@@ -7,16 +7,16 @@ For exact syntax, read `hc --skill` and `hc <cmd> --help`. Herdr has no worktree
 ```sh
 WT=${XDG_STATE_HOME:-$HOME/.local/state}/worktrees/<repo>/<n>-<slug>
 git fetch origin && git worktree add -b issue/<n>-<slug> "$WT" origin/main
-git worktree add --detach "$WT-r" <head-sha>   # reviewer or verifier
+git worktree add --detach "$WT-<role>-<launch>" <head-sha>   # reviewer or verifier
 ```
+
+Reuse `$WT` when starting the next writer on the existing branch.
 
 ## Start
 
-Start each worker in a new tab of your space with `hc run`.
+Use the absolute login shell with `-lic` so Node-based CLIs such as Pi get the right `PATH`. Use the profile's model `<m>` and thinking level `<t>`.
 
-- Launch through your login shell: `<login-shell> -lic 'exec <cli> <cli-args>'`, where `<login-shell>` is `$SHELL` as an absolute path. A bare quoted string runs under `sh` without your `PATH`. An absolute CLI path also fails for Node-based CLIs such as `pi`, because their `env node` shebang still needs `PATH`.
-- `<m>` is the model from the profile and `<t>` its thinking level.
-- Add to every worker brief: **After posting your GitHub report (including `BLOCKED:`), run `hc send <foreman-terminal> "Factory #<n> <role>: report posted"` before ending your turn.** Fill in the foreman's `$HC_TERMINAL_ID`, the issue, and the role. Send only the wake-up, not the evidence.
+Add to every worker brief: **After posting your GitHub report (including `BLOCKED:`), run `hc send <foreman-terminal> "Factory #<n> <role>: report posted"` before ending your turn.** Fill in the foreman's `$HC_TERMINAL_ID`, the issue, and the role. Send only the wake-up, not the evidence.
 
 ```sh
 hc run --bg --json --name <role>-<n> --cwd "$WT" --label herdr.space=<space> "$SHELL" -lic 'exec <cli> <cli-args>'
@@ -44,4 +44,6 @@ hc send <role>-<n> "Read and execute <brief-path>"
 | follow up | `hc send <role>-<n> "<message>"` |
 | yield | End your turn. The worker's `hc send` wakes you. Leave Herdr notes enabled and don't use `--no-notify`, so the host can also surface blocked, errored, or exited children that cannot report. |
 | status | `hc get <role>-<n>`, `hc read --lines 100 <role>-<n>` |
-| stop | `hc interrupt` stops the current turn; `hc kill` then `hc rm` ends the worker; then `git worktree remove "$WT"` |
+| interrupt | `hc interrupt <terminal>` stops the current turn. |
+| close worker | `hc kill <terminal>` then `hc rm <terminal>`; keep the worktree. |
+| release checkout | `git worktree remove <path>` only when safe after merge or rejection. |
