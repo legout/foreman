@@ -8,13 +8,21 @@ Use **Herdr**, **Paseo**, or **BB** as the worker host. Foreman and its workers 
 
 ### 1. Install Foreman
 
-You need Git, Node.js 20+ with `npx`, an authenticated `gh` (`gh auth login`), a running worker host, and your agent CLI. For Pi, run:
+You need Git, Node.js 20+ with `npx` (22.19+ for Pi), an authenticated `gh` (`gh auth login`), a running worker host, and your agent CLI. For Pi, run:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/legout/foreman/main/install.sh | bash
 ```
 
 The installer clones or updates `~/.local/share/foreman`, installs the skills and Pi prompt commands, and runs `doctor.sh`. To install for additional agents, append `-s -- --agents pi,claude-code,codex` after `bash`. To inspect the installer first, clone the repo and run `./setup.sh` from the checkout instead. To pin a [release](https://github.com/legout/foreman/releases), pipe into `FOREMAN_REF=v0.2.0 bash` instead of `bash`; without it, Foreman follows `main`.
+
+BB and Paseo status plugins are opt-in. Run this on the machine that runs the selected daemon:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/legout/foreman/main/install.sh | bash -s -- --plugins paseo
+```
+
+Use `--plugins bb`, or `--plugins bb,paseo` if both daemons run on that machine. With a local checkout, use `./setup.sh --plugins paseo` (or `bb`). Re-running with the same option updates dependencies and reloads a companion installed from that checkout. Setup does not replace a companion installed from another source or change daemon-wide plugin settings.
 
 ### 2. Initialise a GitHub project
 
@@ -59,8 +67,8 @@ Run one of the commands below to start work. They also work without activating t
 
 | Host | Surface | Install from this checkout |
 |---|---|---|
-| BB 0.50.1 | Collapsible card above the Foreman thread composer | `npm --prefix plugins/bb install`, then `bb plugin install "path:$PWD/plugins/bb"` |
-| Paseo 0.18.2+ | Composer pill with a detail panel | `npm --prefix plugins/paseo install`, then `paseo plugin install "$PWD/plugins/paseo"` on the daemon host (enable plugins in Settings → Plugins) |
+| BB 0.50.1 | Collapsible card above the Foreman thread composer | `./setup.sh --plugins bb` |
+| Paseo 0.18.2+ | Composer pill with a detail panel | `./setup.sh --plugins paseo` on the daemon host (enable plugins in Settings → Plugins) |
 
 Use the updated Foreman Pi package in the parent session. In initialized projects the view starts automatically outside worker sessions; `/factory-status on` and `off` control publication. Without a companion, `/factory-status` still emits a text snapshot in RPC mode where the host displays notifications. BB receives an expiring read-only projection over its plugin RPC. Paseo reads a short-lived owner-only snapshot and requires Pi and the daemon plugin to share the same OS user and `$XDG_STATE_HOME` (or its default). GitHub and host observations remain the sources of truth; neither plugin controls the factory.
 

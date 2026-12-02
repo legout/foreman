@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# curl -fsSL https://raw.githubusercontent.com/legout/foreman/main/install.sh | bash [-s -- --agents pi,claude-code]
+# curl -fsSL https://raw.githubusercontent.com/legout/foreman/main/install.sh | bash
+# Optional setup arguments: bash -s -- --agents pi,claude-code --plugins bb,paseo
 # Clones (or updates) foreman into $FOREMAN_HOME, then runs its setup.sh with your arguments.
 # FOREMAN_REF=v0.2.0 pins a release tag; without it, foreman follows main.
 set -euo pipefail

@@ -9,7 +9,7 @@
   "repository": "github:legout/foreman",
   "type": "module",
   "scripts": {
-    "test": "node --test extensions/",
+    "test": "node --test extensions/ tests/",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
