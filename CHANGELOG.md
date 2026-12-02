@@ -4,12 +4,23 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
-- Foreman's accept step names where further review rounds come from: outside the bounded escalation ladder, the owner's answer authorizes the next round or as many as it names; a required project recheck authorizes only that recheck, and a failed one goes back to the owner.
-- Foreman scopes local checks to affected behavior, carries forward still-valid evidence, and avoids refreshing PRs for unrelated default-branch changes. Required project checks still apply.
-- Foreman asks the owner directly about blocked decisions and records answers on GitHub before resuming.
-- Paseo: Foreman subscribes to each worker PR (`subscribe_change_request`) and yields for CI and reviews instead of watching runs; a heartbeat while workers run detects hung workers.
-- Paseo: read-only Pi roles use an optional `pi-readonly` provider (`--exclude-tools edit,write,ast_grep_replace`) when it is configured.
-- Status view: Paseo workers match on their `factory`/`issue`/`role` labels, so free-form titles count; in RPC hosts such as Paseo, `/factory-status` posts a plan snapshot to the chat instead of failing.
+## 0.4.0 - 2026-12-02
+
+**Existing projects:** After updating Foreman, re-run `init.sh <repo>` without a preset and use `/factory-init` to merge the updated factory template. Update between runs so dispatch and report instructions stay in sync.
+
+### New
+- `/foreman` activates the Foreman role in the current Pi session without dispatching work or granting permissions. `/foreman off` deactivates it. The setting survives session resume.
+- Foreman records each worker launch on GitHub before dispatch and only adopts an exact host match after an ambiguous start. Reports must name the launch attempt and full commit SHA. Foreman closes its finished workers after collecting reports, without waiting for CI or removing their checkouts.
+- Pi shows live worker rows alongside CI, owner gates and next issues. Inspect a worker with `d` in `/factory-status` or `/factory-status worker <issue>`. BB adds a composer card; Paseo adds a composer pill and detail panel. The views are read-only.
+- `install.sh` and `setup.sh` accept `--plugins bb`, `--plugins paseo` or `--plugins bb,paseo`. Re-running reloads a companion installed from the same directory without replacing a different or disabled installation.
+
+### Changed
+- Foreman scopes local checks to affected behavior, reuses still-valid evidence, and avoids refreshing PRs for unrelated default-branch changes. Required checks still apply. It asks the owner about blocked decisions, records answers on GitHub, and only starts further review rounds when authorized.
+- Paseo subscribes to worker PR updates and uses an idle heartbeat to detect hung workers. Reviewers can use an optional `pi-readonly` provider. The status view matches labelled workers and can emit a text snapshot on RPC hosts without a companion.
+
+### Fixed
+- Herdr status includes workers named with a short legacy suffix such as `reviewer-119-345f25b1` when their worktree belongs to the project. The suffix is not used as launch or report evidence.
+- Paseo checks for an ambiguous launch in the worker's own workspace instead of starting a replacement after a timeout.
 
 ## 0.3.0 - 2026-11-24
 
