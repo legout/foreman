@@ -43,8 +43,8 @@ VALIDATION: <changed behavior at risk → smallest check and exact command | no 
 DONE WHEN: <criteria met + evidence>; report per your role in AGENTS.md and end the turn. A fresh worker handles any next pass.
 ```
 
-- Scope each command to the changed behavior and affected consumers. Keep the `AGENTS.md` red/green requirement for standard/deep behavior changes. For an uncovered criterion, extend an existing test if it fits; otherwise add one focused test.
-- Reuse evidence across roles while the relevant code, tests, inputs, and environment are unchanged. Recheck only what a fix affects. Do not duplicate CI locally just for confirmation; run a full suite locally only if the project explicitly requires it.
+- Before assigning a check, compare the delta with its code, tests, inputs, dependencies and environment. Name the affected behavior or specific failure hypothesis; run the smallest check that proves it. A new commit or worker alone is not a reason to rerun. Keep `AGENTS.md` red/green requirements; extend an existing test before adding one.
+- Reuse still-applicable passing evidence across commits and roles, including for a gate that accepts it; report its actual SHA. After a failure, investigate the named failure without automatically repeating the full suite. Explicit exact-head gates still bind. Do not duplicate CI locally just for confirmation.
 
 ## Reports
 
