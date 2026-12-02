@@ -17,7 +17,7 @@ bb thread spawn --json --parent-self --project <project-id> --title "<role>-<n>-
 
 - Resolve project with `bb project list --json`; create one only if `AGENTS.md` allows it.
 - Discover provider and model with `bb provider list --json` and `bb provider models <provider> --json` for the worker machine. Pi uses `pi` and requires `full`; other providers may take `accept-edits`.
-- Record the returned thread and environment IDs. Check path and branch with `bb thread show <id> --json`.
+- Record the returned thread and environment IDs. Get the path with `bb thread show <id> --json`; verify the current branch in that worktree with `git branch --show-current`, since BB's `branchName` can remain stale after a switch.
 
 On restart or timeout, inspect children of the original parent thread for the exact attempt title and verified project/environment. A missing child alone is not proof the spawn was refused.
 
