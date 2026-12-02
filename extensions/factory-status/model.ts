@@ -72,7 +72,7 @@ export function parseIssue(n: any): Issue {
 	};
 }
 
-function workerName(name: unknown): { role: string; issue: number } | undefined {
+export function workerName(name: unknown): { role: string; issue: number } | undefined {
 	const m = typeof name === "string" ? WORKER_NAME.exec(name) : null;
 	return m ? { role: m[1], issue: Number(m[2]) } : undefined;
 }

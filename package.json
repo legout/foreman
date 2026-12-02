@@ -13,7 +13,8 @@
   },
   "pi": {
     "extensions": [
-      "./extensions/factory-status/index.ts"
+      "./extensions/factory-status/index.ts",
+      "./extensions/foreman-role/index.ts"
     ],
     "skills": [
       "./skills"

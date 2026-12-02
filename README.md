@@ -33,7 +33,11 @@ Then run `/factory-init` in Pi (or ask your agent to **factory init**). It fills
 
 ### 3. Start work
 
-Open an agent in your project inside Herdr, Paseo, or BB. This session is the Foreman; a mid-tier model such as Sonnet or Terra at `high` is enough. Use a Pi command below, or ask another CLI to do the same thing with the `foreman` skill.
+Open an agent in your project inside Herdr, Paseo, or BB. A mid-tier model such as Sonnet or Terra at `high` is enough.
+
+In Pi, `/foreman` activates the role in the current session and loads the `foreman` and `agent-guardrails` skills for subsequent turns. The role survives resume but does not start work or grant permissions. Use `/foreman off` to deactivate it without stopping workers. Factory workers cannot activate the role, and projects still need their own `AGENTS.md` authority grant.
+
+Run one of the commands below to start work. They also work without activating the session role first. In another CLI, use the `foreman` skill directly.
 
 | Starting point | What to run |
 |---|---|
