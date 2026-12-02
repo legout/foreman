@@ -88,7 +88,9 @@ const inPaths = (cwd: string | undefined, paths: Set<string>) => cwd !== undefin
 export function herdrWorkers(json: any, worktrees: Set<string>): Worker[] {
 	const out: Worker[] = [];
 	for (const t of json?.terminals ?? []) {
-		const w = workerName(t.name);
+		// Legacy Herdr titles carry a display suffix, not a launch attempt ID.
+		const legacy = typeof t.name === "string" && /^([a-z-]+-\d+)-[0-9a-f]{8}$/.exec(t.name);
+		const w = workerName(legacy ? legacy[1] : t.name);
 		if (!w || !inPaths(t.cwd, worktrees)) continue;
 		const status = t.state === "live" ? (HERDR_STATUS[t.status] ?? "unknown") : "exited";
 		out.push({ host: "herdr", id: t.address, ...w, status });
