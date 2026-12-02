@@ -4,6 +4,7 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+- Foreman's accept step names where further review rounds come from: outside the bounded escalation ladder, the owner's answer authorizes the next round or as many as it names; a required project recheck authorizes only that recheck, and a failed one goes back to the owner.
 - Foreman scopes local checks to affected behavior, carries forward still-valid evidence, and avoids refreshing PRs for unrelated default-branch changes. Required project checks still apply.
 - Foreman asks the owner directly about blocked decisions and records answers on GitHub before resuming.
 - Paseo: Foreman subscribes to each worker PR (`subscribe_change_request`) and yields for CI and reviews instead of watching runs; a heartbeat while workers run detects hung workers.
