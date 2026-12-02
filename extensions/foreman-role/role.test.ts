@@ -91,6 +91,7 @@ test("/foreman refuses missing skills and existing workers", async (t) => {
 	for (const content of [
 		"ROLE: builder   ISSUE: #42 https://github.com/acme/demo/issues/42   LANE: standard\nWORKTREE: /tmp/work",
 		"Read and execute /home/worker/.local/state/factory/demo/42-builder.md",
+		"Read and execute /home/worker/.local/state/factory/demo/42-builder-123e4567-e89b-42d3-a456-426614174000.md",
 	]) {
 		const brief = { type: "message", message: { role: "user", content } };
 		const unnamed = session(catalog, { entries: [brief], name: "" });

@@ -1,0 +1,6 @@
+{
+  "id": "foreman-status",
+  "name": "Foreman status",
+  "description": "Read-only Foreman worker status beside Tasks and Subagents.",
+  "requirements": { "paseo": ">=0.18.2" }
+}

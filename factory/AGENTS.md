@@ -57,7 +57,7 @@ One issue produces one branch (`issue/<n>-<slug>`) and one PR, whose body says `
   - before you add a test, extend an existing one if it fits.
 - Run only the checks your brief assigns. Do not rerun a check that is already green unless something relevant changed.
 - Run slow commands (full suites, builds, `gh run watch`) in the background where your host allows it, and never sleep-poll.
-- **Talking to the foreman** happens on GitHub: post the comment your role asks for, run the wake-up step if your brief specifies one, then end your turn.
+- **Talking to the foreman** happens on GitHub: post the comment your role asks for. If the brief assigns an attempt, include `Foreman-Attempt: <uuid>` and `Foreman-SHA: <full SHA>` on separate lines (the actual commit covered by the report; explain if a blocked preflight has none). Run the wake-up step if specified, then end your turn.
 - Workers are child sessions. Do not run `memo` or write shared memory, wiki, or knowledge notes; global "parent session" rules do not apply to you.
 - Workers never start other factory workers, merge, push to `main`, edit labels, or close issues.
 
@@ -76,7 +76,7 @@ One issue produces one branch (`issue/<n>-<slug>`) and one PR, whose body says `
    - each acceptance criterion marked ✅ with evidence, or ❌ with the reason;
    - any checks you skipped;
    - one line of extra ideas.
-6. End your turn. A fix pass, if any, arrives as a follow-up message.
+6. End your turn. A fresh worker handles any next pass.
 
 ## Read-only workers (reviewer, verifier)
 

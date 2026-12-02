@@ -9,7 +9,7 @@ Use BB-managed worktrees for writers. Pass `--json` and parse stdout only.
 Each worker is a child thread that `bb thread spawn` creates in a fresh worktree environment. Feed the brief through stdin with `--prompt-file -`:
 
 ```sh
-bb thread spawn --json --parent-self --project <project-id> --title "<role>-<n>" \
+bb thread spawn --json --parent-self --project <project-id> --title "<role>-<n>-<uuid>" \
   --new-environment worktree --base-branch origin/main \
   --provider <provider> --model <model> --reasoning-level <t> \
   --permission-mode full --prompt-file - < <brief-path>
@@ -18,6 +18,8 @@ bb thread spawn --json --parent-self --project <project-id> --title "<role>-<n>"
 - Resolve project with `bb project list --json`; create one only if `AGENTS.md` allows it.
 - Discover provider and model with `bb provider list --json` and `bb provider models <provider> --json` for the worker machine. Pi uses `pi` and requires `full`; other providers may take `accept-edits`.
 - Record the returned thread and environment IDs. Check path and branch with `bb thread show <id> --json`.
+
+On restart or timeout, inspect children of the original parent thread for the exact attempt title and verified project/environment. A missing child alone is not proof the spawn was refused.
 
 **Branch.** BB names the new environment's branch. After preflight, switch it to the factory branch with `git switch -c issue/<n>-<slug>` before editing. For the next writer, spawn with `--environment <environment-id>` instead of `--new-environment`/`--base-branch`; keep the existing factory branch.
 

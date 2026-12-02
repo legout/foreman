@@ -2,6 +2,8 @@
 import { homedir } from "node:os";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { matchesKey, truncateToWidth } from "@earendil-works/pi-tui";
+import { isWorker } from "../foreman-role/index.ts";
+import { makeSnapshot, publishSnapshot, STATUS_PLUGIN, statusTarget, type StatusTarget } from "./snapshot.ts";
 import {
 	activationDecision,
 	bbWorkers,
@@ -17,6 +19,7 @@ import {
 	type View,
 	type Worker,
 	widgetLines,
+	workerText,
 } from "./model.ts";
 
 const KEY = "factory-status";
@@ -37,6 +40,9 @@ type Source = { ok?: boolean; error?: string; at?: number };
 
 export default function factoryStatus(pi: ExtensionAPI) {
 	let ctx: ExtensionContext | undefined;
+	let target: StatusTarget | undefined;
+	let publishing: Promise<void> | undefined;
+	let refreshing: Promise<void> | undefined;
 	let active = false;
 	let forced: boolean | undefined; // /factory-status on|off
 	let root = "";
@@ -124,7 +130,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 			}
 			if (hosts.paseo) {
 				try {
-					found.push(...paseoWorkers(JSON.parse(await exec("paseo", ["ls", "--json"])), worktrees, homedir(), repo?.name));
+					found.push(...paseoWorkers(JSON.parse(await exec("paseo", ["ls", "--global", "--background", "--json"])), worktrees, homedir(), repo && `${repo.owner}/${repo.name}`));
 					mark("paseo");
 				} catch (e) {
 					mark("paseo", e);
@@ -273,7 +279,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 
 	function render() {
 		for (const l of listeners) l();
-		if (!ctx?.hasUI) return;
+		if (ctx?.mode !== "tui") return;
 		if (!active || !view) {
 			ctx.ui.setWidget(KEY, undefined);
 			return;
@@ -285,7 +291,16 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		}));
 	}
 
-	async function tick(force = false) {
+	function tick(force = false) {
+		if (refreshing) return refreshing;
+		const request = collect(force).finally(() => {
+			if (refreshing === request) refreshing = undefined;
+		});
+		refreshing = request;
+		return request;
+	}
+
+	async function collect(force: boolean) {
 		if (!active) return;
 		const now = Date.now();
 		const work: Promise<void>[] = [refreshHosts()];
@@ -295,7 +310,14 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		else if (epicsWanted && now - lastEpics >= EPIC_DEBOUNCE_MS) work.push(refreshEpics());
 		const g = gen;
 		await Promise.allSettled(work);
-		if (active && g === gen) rebuild();
+		if (!active || g !== gen) return;
+		rebuild();
+		if (target && view && !publishing) {
+			// Optional app transport failure must not affect the factory.
+			publishing = publishSnapshot(target, makeSnapshot(view, target.host), (args) => exec("bb", args)).catch(() => {});
+			await publishing;
+			publishing = undefined;
+		}
 	}
 
 	async function start() {
@@ -306,24 +328,45 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		abort = new AbortController(); // fresh generation before any exec; the old one stays aborted
 		busy = { gh: false, hosts: false, epics: false };
 		hosts = { hc: await has("hc"), paseo: await has("paseo") };
-		if (hosts.paseo) await ensureRepo().catch(() => {}); // Paseo workers match on labels.factory = repo name
+		if (hosts.paseo) await ensureRepo().catch(() => {}); // Paseo workers match the canonical repository label
 		if (!active || g !== gen) return;
 		firstTick = tick(true);
-		if (ctx?.mode === "tui") timer = setInterval(() => void tick(), HOST_MS); // RPC hosts (Paseo) show no widget: refresh on demand only
+		if (ctx?.mode === "tui" || target) timer = setInterval(() => void tick(), HOST_MS);
 	}
 
 	function stop() {
 		active = false;
 		gen++;
+		refreshing = undefined;
 		abort.abort();
 		abort = new AbortController(); // later execs (e.g. /factory-status on) must not inherit the aborted signal
 		if (timer) clearInterval(timer);
 		timer = undefined;
-		ctx?.ui.setWidget(KEY, undefined);
+		if (ctx?.mode === "tui") ctx.ui.setWidget(KEY, undefined);
+	}
+
+	async function clearApp() {
+		const previous = target;
+		target = undefined;
+		await publishing;
+		if (previous) await publishSnapshot(previous, null, (args) => exec("bb", args, 2_000)).catch(() => {});
+	}
+
+	async function connectApp() {
+		const candidate = statusTarget(process.env);
+		if (!candidate) return;
+		try {
+			const command = candidate.host === "bb" ? "list" : "ls";
+			const result = JSON.parse(await exec(candidate.host, ["plugin", command, "--json"]));
+			const plugins = candidate.host === "bb" ? result.plugins : result;
+			if (plugins.some((p: { id: string; status: string }) => p.id === STATUS_PLUGIN && p.status === "running")) return candidate;
+		} catch { /* Optional app plugin is not available. */ }
 	}
 
 	async function decide() {
-		if (!ctx || ctx.mode !== "tui") return;
+		if (!ctx?.hasUI || isWorker(ctx)) return;
+		if (ctx.mode !== "tui") target = await connectApp();
+		if (ctx.mode !== "tui" && !target) return;
 		let decision = false;
 		try {
 			const out = (await exec("git", ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"])).trim().split("\n");
@@ -338,7 +381,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		else if (!decision && active) stop();
 	}
 
-	// RPC clients such as Paseo drop widgets and overlays but show notify: print one snapshot of the plan.
+	// RPC clients without the companion UI can still request a text snapshot.
 	async function snapshot(args: string, c: ExtensionContext) {
 		const [cmd, arg] = args.trim().split(/\s+/);
 		if (cmd === "epic") pinnedEpic = arg && arg !== "auto" ? Number(arg.replace("#", "")) || undefined : undefined;
@@ -367,6 +410,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 	});
 	pi.on("session_shutdown", async () => {
 		stop();
+		await clearApp();
 		ctx = undefined;
 	});
 	pi.on("agent_end", async () => {
@@ -380,15 +424,65 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		return { action: "continue" };
 	});
 
+	async function inspectWorker(c: ExtensionContext, issue?: string) {
+		const rows = workers.filter((w) => !issue || String(w.issue) === issue.replace(/^#/, ""));
+		const options = rows.map((w) => `#${w.issue} ${w.role} · ${w.host}/${w.id} · ${w.status}`);
+		if (!options.length) return c.ui.notify("No matching workers in the current view.", "info");
+		const label = options.length === 1 ? options[0] : await c.ui.select("Inspect worker (read-only)", options);
+		const selected = rows[options.indexOf(label ?? "")];
+		if (!selected) return;
+		if (busy.hosts) return c.ui.notify("Worker inventory is refreshing. Try again shortly.", "info");
+		await refreshHosts();
+		const w = workers.find((item) => item.host === selected.host && item.id === selected.id && item.issue === selected.issue && item.attempt === selected.attempt && item.role === selected.role);
+		const source = selected.host === "herdr" ? "hc" : selected.host;
+		if (!w || sources[source]?.ok !== true || !/^[a-zA-Z0-9][a-zA-Z0-9_./@:-]*$/.test(w.id)) {
+			return c.ui.notify("The selected worker could no longer be verified. No logs were read.", "warning");
+		}
+		const task = view?.tasks.find((t) => t.issue.number === w.issue);
+		const details = [`#${w.issue} ${task?.issue.title ?? ""}`, `${w.host}/${w.id} · ${workerText(w)}`];
+		if (w.attempt) details.push(`Attempt: ${w.attempt}`);
+		if (repo) {
+			const slug = `${repo.owner}/${repo.name}`;
+			const pr = task?.issue.prs[0]?.number;
+			const issueUrl = `https://github.com/${slug}/issues/${w.issue}`;
+			details.push(`Issue: ${issueUrl}`);
+			if (pr) details.push(`PR: https://github.com/${slug}/pull/${pr}`);
+			if (w.attempt) {
+				try {
+					const path = `repos/${slug}/issues`;
+					const jq = `[.[] | select(.body | split("\\n") | any(. == "Foreman-Attempt: ${w.attempt}")) | .html_url] | last // empty`;
+					const nums = [...new Set([w.issue, ...(pr ? [pr] : [])])];
+					for (const n of nums) {
+						const link = (await exec("gh", ["api", "--paginate", `${path}/${n}/comments`, "--jq", jq], 5_000)).trim().split("\n").at(-1);
+						if (link) details.push(`Report for attempt (not a gate result): ${link}`);
+					}
+				} catch { details.push("Reports currently unavailable."); }
+			}
+		}
+		try {
+			const commands = { herdr: ["hc", "read", "--lines", "30"], paseo: ["paseo", "logs", "--tail", "30"], bb: ["bb", "thread", "output"] };
+			const [bin, ...args] = commands[w.host];
+			const output = await exec(bin, [...args, w.id], 5_000);
+			const tail = output.split(/\r?\n/).slice(-20).map((line) => Array.from(line.slice(0, 240), (c) => {
+				const code = c.charCodeAt(0);
+				return code < 32 || (code >= 127 && code <= 159) ? " " : c;
+			}).join(""));
+			details.push("", "Recent worker output", ...tail);
+		} catch { details.push("", "Worker output currently unavailable."); }
+		c.ui.notify(details.join("\n"), "info");
+	}
+
 	pi.registerCommand("factory-status", {
-		description: "Foreman status: overlay of the plan; on | off | refresh | epic <n|auto>",
+		description: "Foreman plan; on | off | refresh | epic <n|auto> | worker [issue]",
 		handler: async (args, c) => {
 			ctx = c;
-			if (c.mode !== "tui") {
+			const [cmd, arg] = args.trim().split(/\s+/);
+			if (isWorker(c)) return c.ui.notify("Factory workers do not have a Foreman status view.", "warning");
+			if (cmd === "worker") return inspectWorker(c, arg);
+			if (c.mode !== "tui" && cmd !== "on" && cmd !== "off") {
 				if (c.hasUI) await snapshot(args, c);
 				return;
 			}
-			const [cmd, arg] = args.trim().split(/\s+/);
 			if (cmd === "on" || cmd === "off") {
 				forced = cmd === "on";
 				if (forced && !root) {
@@ -398,8 +492,12 @@ export default function factoryStatus(pi: ExtensionAPI) {
 						root = c.cwd;
 					}
 				}
+				if (forced && c.mode !== "tui") target = await connectApp();
 				if (forced && !active) await start();
-				else if (!forced) stop();
+				else if (!forced) {
+					stop();
+					await clearApp();
+				}
 				c.ui.notify(`factory-status ${cmd}`, "info");
 				return;
 			}
@@ -420,7 +518,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 			}
 			epicsWanted = true;
 			void tick(true);
-			await c.ui.custom<void>(
+			const inspect = await c.ui.custom<boolean>(
 				(tui, theme, _kb, done) => {
 					let scroll = 0;
 					const onChange = () => tui.requestRender();
@@ -433,7 +531,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 							const h = height();
 							scroll = Math.max(0, Math.min(scroll, body.length - h));
 							const shown = body.slice(scroll, scroll + h);
-							const footer = theme.fg("dim", `↑↓ PgUp/PgDn scroll · r refresh · esc close · rows ${scroll + 1}-${scroll + shown.length}/${body.length}`);
+							const footer = theme.fg("dim", `↑↓ PgUp/PgDn scroll · r refresh · d worker details · esc close · rows ${scroll + 1}-${scroll + shown.length}/${body.length}`);
 							// opaque box: pad every row to full width so the chat behind does not show through
 							const inner = Math.max(10, width - 4);
 							const row = (l: string) => `${theme.fg("border", "│")} ${truncateToWidth(l, inner, "…", true)} ${theme.fg("border", "│")}`;
@@ -442,9 +540,9 @@ export default function factoryStatus(pi: ExtensionAPI) {
 						},
 						handleInput(data: string) {
 							const h = height();
-							if (matchesKey(data, "escape") || data === "q") {
+							if (matchesKey(data, "escape") || data === "q" || data === "d") {
 								listeners.delete(onChange);
-								done();
+								done(data === "d");
 								return;
 							}
 							if (matchesKey(data, "up")) scroll--;
@@ -463,6 +561,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 				},
 				{ overlay: true, overlayOptions: { width: "90%", maxHeight: "90%" } },
 			);
+			if (inspect) await inspectWorker(c);
 		},
 	});
 }

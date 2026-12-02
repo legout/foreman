@@ -18,13 +18,13 @@ For PR review or verification, use `mode: "checkout-pr"` with `prNumber`. For ep
 2. Find the model in `list_models` for that provider. Pi model IDs keep their `provider/model` form, so the value is `pi/<provider/model>`.
 3. Choose `thinkingOptionId` from that model's listed options. Take the closest listed level at or above the profile level: Pi often lists only `low`, `high`, `max`, in which case `medium` becomes `high` and `xhigh` becomes `max`.
 4. Call `create_agent` with:
-   - `title: "<role>-<n>"`, `provider`, `workspaceId`;
+   - `title: "<role>-<n>-<uuid>"`, `provider`, `workspaceId`;
    - `settings.thinkingOptionId`, plus `settings.modeId` for an edit-capable mode;
-   - `labels: { factory: "<repo>", issue: "<n>", role: "<role>" }`;
+   - `labels: { factory: "<owner>/<repo>", issue: "<n>", role: "<role>", attempt: "<uuid>" }`;
    - `notifyOnFinish: true`;
    - `initialPrompt`: `Read and execute <brief-path>`, or the brief text itself.
 
-After a launch error or timeout, call `list_agents { cwd: <workspace cwd>, includeBackground: true }` before retrying. Without `cwd`, the list can miss the worker. If the intended launch already exists (match `factory`/`issue`/`role`), use it; archive the newer agent if you created a duplicate.
+Reconcile an unresolved start with `list_agents { cwd: <workspace cwd>, includeBackground: true }` on the original daemon. Without `cwd`, the list can miss the worker. Pipe the usable structured result to `node <skill-dir>/scripts/reconcile-paseo-start.mjs <owner/repo> <issue> <role> <attempt> <workspace-cwd>`. Record the exact returned `agentId` only after verifying the original host and parent scope. A nonzero result, an incomplete inventory, or a launch that might still complete leaves the attempt unresolved per [Start attempts](../dispatch.md#start-attempts); it does not authorize a retry.
 
 If the user has configured `list_profiles`, those profiles do not replace the factory profile. Use their notes only to learn the right `modeId`.
 

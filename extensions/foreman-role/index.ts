@@ -8,13 +8,16 @@ const OFF = "Foreman role is off. Do not act on prior factory runs or worker not
 
 function roleState(ctx: ExtensionContext): boolean | undefined {
 	const id = ctx.sessionManager.getSessionId();
-	const entry = ctx.sessionManager.getBranch().findLast((e) =>
-		e.type === "custom" && e.customType === KEY && e.data?.sessionId === id,
-	);
-	return entry?.type === "custom" ? entry.data.active === true : undefined;
+	for (const entry of ctx.sessionManager.getBranch().slice().reverse()) {
+		if (entry.type !== "custom" || entry.customType !== KEY) continue;
+		const data = entry.data;
+		if (data && typeof data === "object" && "sessionId" in data && data.sessionId === id && "active" in data) {
+			return data.active === true;
+		}
+	}
 }
 
-function isWorker(ctx: ExtensionContext): boolean {
+export function isWorker(ctx: ExtensionContext): boolean {
 	if (workerName(ctx.sessionManager.getSessionName())) return true;
 	// Host titles don't always reach Pi; the kickoff brief does.
 	const kickoff = ctx.sessionManager.getEntries().find((e) => e.type === "message" && e.message.role === "user");
@@ -22,7 +25,7 @@ function isWorker(ctx: ExtensionContext): boolean {
 	const content = kickoff.message.content;
 	const text = typeof content === "string" ? content : content.flatMap((c) => c.type === "text" ? [c.text] : []).join("\n");
 	const inline = /^ROLE: ([\w-]+)\s+ISSUE: #(\d+) [^\n]+ LANE: /m.exec(text);
-	const path = /^Read and execute [^\n]*\/factory\/[^/\n]+\/(\d+)-([\w-]+)\.md\s*$/m.exec(text);
+	const path = /^Read and execute [^\n]*\/factory\/[^/\n]+\/(\d+)-([a-z]+(?:-[a-z]+)*)(?:-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})?\.md\s*$/m.exec(text);
 	return !!((inline && workerName(`${inline[1]}-${inline[2]}`)) || (path && workerName(`${path[2]}-${path[1]}`)));
 }
 

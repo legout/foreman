@@ -19,12 +19,21 @@ Pick the first host whose check passes, then read only its adapter.
 - Before any write, check the worker's cwd, branch, and base against the brief.
 - Launch fresh interactive workers, not one-shot or print sessions. Resolve model and thinking through the live host catalog; name any profile fallback in the issue comment. Don't guess aliases.
 
+## Start attempts
+
+GitHub is the durable record. Before calling the host's start operation, generate a fresh UUID (`node -p 'crypto.randomUUID()'`) and post `Foreman start <uuid>` on the issue with role, host/instance, branch, expected base SHA and non-secret workspace identifier if allocated. Put the UUID in the host metadata or title per the adapter. Do not publish host paths, connection secrets, or logs in the record. A GitHub comment is not a lock: run one Foreman per scope.
+
+- When the host confirms start, post `Foreman active <uuid>` on the issue with the exact returned worker ID, and mark `status:active`. Use that ID, not a title, for subsequent control.
+- Before dispatching on restart, or after a timeout even when no active label was set, read the issue's attempts. A start without an outcome blocks replacement in that issue (and writes overlapping its **Touches**), not unrelated work. Reconcile against a fresh inventory of the original host/instance. Match this UUID, role and issue in the verified checkout/workspace and parent scope; adopt only one proven match and record its ID. Revalidate it before acting.
+- Retry with a new UUID only after recording `Foreman not started <uuid>` on definite refusal, or after the adapter can prove the original launch is absent and cannot still complete. An empty or failing listing alone is not enough. For ambiguous identity, duplicate matches or unresolved launches, preserve them, record the reason, and ask the owner. Never stop a guessed match. After handling a finished attempt, link its report and record `Foreman closed <uuid>` once the worker is closed; a recorded outcome does not prove issue acceptance.
+
 ## Brief
 
-Write each brief to `${XDG_STATE_HOME:-$HOME/.local/state}/factory/<repo>/<n>-<role>.md`, never inside the worktree. If the host's workers cannot read that file (for example, a remote machine), send the brief text inline instead. Fill in every field:
+Write each brief to `${XDG_STATE_HOME:-$HOME/.local/state}/factory/<repo>/<n>-<role>-<uuid>.md`, never inside the worktree. If the host's workers cannot read that file (for example, a remote machine), send the brief text inline instead. Fill in every field:
 
 ```text
 ROLE: <role>   ISSUE: #<n> <url>   LANE: <lane>
+ATTEMPT: <uuid>; include Foreman-Attempt and Foreman-SHA in your report.
 WORKTREE: <path or host workspace>  BRANCH: issue/<n>-<slug>  BASE: <sha>
 SKILLS: load <skills> before starting.
 GOAL: <one line>
@@ -39,7 +48,11 @@ DONE WHEN: <criteria met + evidence>; report per your role in AGENTS.md and end 
 
 ## Reports
 
-Workers post evidence on the PR (issue if no PR), or `BLOCKED:` with a question on the issue. They send any briefed wake-up and end their turn. Give a fresh worker the answer or accepted findings and scoped validation after closing the reporting worker. Use the adapter's follow-up verb only to steer a worker still in flight.
+Workers post evidence on the PR (issue if no PR), or `BLOCKED:` with a question on the issue. Include `Foreman-Attempt: <uuid>` and `Foreman-SHA: <full SHA>` on separate lines; use the actual commit the evidence covers, not a branch name or the brief's base. For a blocked preflight without a usable SHA, include the UUID and explain the mismatch; this is a question, not acceptance evidence. Send the briefed wake-up and end the turn.
+
+Read the current target SHA from GitHub (PR head, pushed issue-branch head, or the pinned verification SHA). For a report on a new attempt, independently verify its association with the assigned worker, then check the raw comment body with `node <skill-dir>/scripts/check-report.mjs <expected-attempt> <target-sha>` via stdin. A mismatch or missing marker is not evidence; obtain a matching report or recheck. Legacy in-flight reports require independent verification of worker and SHA rather than retroactively assigning them an ID. The checker verifies correlation only, not the verdict or criteria.
+
+Give a fresh worker the answer or accepted findings and scoped validation after closing the reporting worker. Use follow-up only to steer a worker still in flight.
 
 ## Stuck workers
 

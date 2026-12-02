@@ -1,7 +1,8 @@
 // Pure data model for the factory status view: GitHub + host JSON in, view and text lines out.
 
 export const ROLES = ["builder-quick", "builder-deep", "builder-ui", "builder", "writer", "tester", "reviewer", "verifier", "scout", "oracle"];
-const WORKER_NAME = new RegExp(`^(${ROLES.join("|")})-(\\d+)$`);
+const ATTEMPT = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
+const WORKER_NAME = new RegExp(`^(${ROLES.join("|")})-(\\d+)(?:-(${ATTEMPT}))?$`);
 
 export type Dep = { number: number; state: string };
 export type Issue = {
@@ -28,6 +29,7 @@ export type Worker = {
 	model?: string;
 	thinking?: string;
 	startedMs?: number;
+	attempt?: string;
 };
 export type Gate = "done" | "owner" | "review" | "active" | "waiting" | "ready" | "triage" | "unknown";
 export type Task = { issue: Issue; gate: Gate; waitsOn: number[]; workers: Worker[]; stale: boolean; lane?: string };
@@ -72,9 +74,9 @@ export function parseIssue(n: any): Issue {
 	};
 }
 
-export function workerName(name: unknown): { role: string; issue: number } | undefined {
+export function workerName(name: unknown): { role: string; issue: number; attempt?: string } | undefined {
 	const m = typeof name === "string" ? WORKER_NAME.exec(name) : null;
-	return m ? { role: m[1], issue: Number(m[2]) } : undefined;
+	return m ? { role: m[1], issue: Number(m[2]), attempt: m[3] } : undefined;
 }
 
 const HERDR_STATUS: Record<string, WorkerStatus> = { working: "working", done: "idle", blocked: "blocked", error: "error" };
@@ -99,18 +101,20 @@ export function paseoWorkers(json: any, worktrees: Set<string>, home: string, re
 	const out: Worker[] = [];
 	for (const a of Array.isArray(json) ? json : []) {
 		const l = a.labels ?? {};
-		let w: { role: string; issue: number } | undefined;
+		let w: ReturnType<typeof workerName>;
 		if (l.factory !== undefined) {
 			const issue = Number(l.issue);
-			if (!repo || l.factory !== repo || !ROLES.includes(l.role) || !Number.isInteger(issue)) continue;
-			w = { role: l.role, issue };
+			const repository = l.attempt === undefined ? repo?.split("/").at(-1) : repo;
+			if (!repository || l.factory !== repository) continue;
+			w = workerName(`${l.role}-${issue}${l.attempt === undefined ? "" : `-${l.attempt}`}`);
 		} else {
 			const cwd = typeof a.cwd === "string" ? a.cwd.replace(/^~(?=\/|$)/, home) : undefined;
-			w = workerName(a.name);
+			w = workerName(a.title ?? a.name);
 			if (!w || !inPaths(cwd, worktrees)) continue;
 		}
-		const status = matchStatus(a.status, [[/run|work|busy/, "working"], [/^idle$/, "idle"], [/^closed$/, "exited"], [/^error$/, "error"], [/perm|block/, "blocked"]]);
-		out.push({ host: "paseo", id: a.shortId ?? a.id, ...w, status, model: String(a.provider ?? "").replace(/^pi\//, "") || undefined, thinking: a.thinking ?? undefined });
+		if (!w) continue;
+		const status = a.attentionReason === "permission" ? "blocked" : matchStatus(a.status, [[/run|work|busy/, "working"], [/^idle$/, "idle"], [/^closed$/, "exited"], [/^error$/, "error"], [/perm|block/, "blocked"]]);
+		out.push({ host: "paseo", id: a.id ?? a.shortId, ...w, status, model: String(a.model ?? a.provider ?? "").replace(/^pi\//, "") || undefined, thinking: a.effectiveThinkingOptionId ?? a.thinkingOptionId ?? a.thinking ?? undefined, startedMs: Date.parse(a.createdAt) || undefined });
 	}
 	return out;
 }
@@ -120,8 +124,8 @@ export function bbWorkers(json: any): Worker[] {
 	for (const t of Array.isArray(json) ? json : []) {
 		const w = workerName(t.title);
 		if (!w || t.archivedAt) continue;
-		const status = matchStatus(t.status, [[/run|work|pending|active/, "working"], [/^idle$/, "idle"], [/^error$/, "error"], [/stop/, "exited"]]);
-		out.push({ host: "bb", id: t.id, ...w, status, startedMs: typeof t.createdAt === "number" ? t.createdAt : undefined });
+		const status = t.hasPendingInteraction ? "blocked" : matchStatus(t.status, [[/run|work|pending|active/, "working"], [/^idle$/, "idle"], [/^error$/, "error"], [/stop/, "exited"]]);
+		out.push({ host: "bb", id: t.id, ...w, status, model: t.model ?? t.providerId ?? undefined, thinking: t.reasoningLevel ?? undefined, startedMs: (typeof t.createdAt === "number" ? t.createdAt : Date.parse(t.createdAt)) || undefined });
 	}
 	return out;
 }
@@ -279,11 +283,11 @@ export function widgetLines(v: View, st: Style = plain, now = Date.now(), max = 
 
 	const body: string[] = [];
 	const title = (t: Task) => st("dim", t.issue.title);
-	for (const t of v.tasks.filter((t) => t.workers.length && t.gate !== "done"))
-		for (const w of t.workers) {
-			const gate = t.gate === "review" || t.gate === "owner" ? `${gateText(t, st)}  ` : "";
-			body.push(`${st(statusKind(w.status), "●")} #${t.issue.number} ${workerText(w, st, now)}  ${gate}${title(t)}`);
-		}
+	for (const [t, w] of v.tasks.flatMap((t) => t.gate === "done" ? [] : t.workers.map((w) => [t, w] as const))
+		.sort((a, b) => Number(a[1].status !== "working") - Number(b[1].status !== "working"))) {
+		const gate = t.gate === "review" || t.gate === "owner" ? `${gateText(t, st)}  ` : "";
+		body.push(`${st("muted", "├─")} ${st(statusKind(w.status), "●")} #${t.issue.number} ${workerText(w, st, now)}  ${gate}${title(t)}`);
+	}
 	for (const g of ["review", "owner"] as const)
 		for (const t of v.tasks.filter((t) => t.gate === g && !t.workers.length)) body.push(`${g === "owner" ? st("error", "?") : st("warning", "◆")} #${t.issue.number} ${gateText(t, st)}  ${title(t)}`);
 	for (const t of v.tasks.filter((t) => t.stale)) body.push(`${st("warning", "!")} #${t.issue.number} ${gateText(t, st)}  ${title(t)}`);

@@ -9,7 +9,14 @@
   "repository": "github:legout/foreman",
   "type": "module",
   "scripts": {
-    "test": "node --test extensions/"
+    "test": "node --test extensions/",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@earendil-works/pi-tui": "1.7.0",
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
   },
   "pi": {
     "extensions": [

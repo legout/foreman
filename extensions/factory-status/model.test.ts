@@ -77,7 +77,7 @@ test("layers: diamond and cycle", () => {
 const hcSample = {
 	terminals: [
 		{ address: "t83", agent: "pi", cwd: "/r/featherbi", state: "live", status: "done" },
-		{ address: "t8f", agent: "pi", cwd: "/w/featherbi/57-tracer-bullet", name: "builder-ui-57", parent: "t83", state: "live", status: "working" },
+		{ address: "t8f", agent: "pi", cwd: "/w/featherbi/57-tracer-bullet", name: "builder-ui-57-123e4567-e89b-42d3-a456-426614174000", parent: "t83", state: "live", status: "working" },
 		{ address: "t73", agent: "pi", cwd: "/w/ariadne-b1", name: "builder-12", parent: "t83", state: "live", status: "done" },
 		{ address: "t99", agent: "zsh", cwd: "/w/featherbi/57-tracer-bullet", state: "live" },
 	],
@@ -87,7 +87,7 @@ test("herdr: name and repo worktree must both match", () => {
 	const ws = herdrWorkers(hcSample, new Set(["/w/featherbi/57-tracer-bullet"]));
 	// exact path only: another repo nested below a worktree is not ours
 	assert.deepEqual(herdrWorkers(hcSample, new Set(["/w"])), []);
-	assert.deepEqual(ws.map((w) => [w.id, w.role, w.issue, w.status]), [["t8f", "builder-ui", 57, "working"]]);
+	assert.deepEqual(ws.map((w) => [w.id, w.role, w.issue, w.status, w.attempt]), [["t8f", "builder-ui", 57, "working", "123e4567-e89b-42d3-a456-426614174000"]]);
 	const argv = ["/usr/bin/zsh", "-lic", "exec pi --name builder-ui-57 --model claude-code/claude-fable-5-2 --thinking high --no-skills"];
 	assert.deepEqual(parseArgvModel(argv), { model: "claude-code/claude-fable-5-2", thinking: "high" });
 	assert.deepEqual(parseArgvModel(["sh", "-lic", "exec codex -m gpt-6 -c model_reasoning_effort=xhigh -a never"]), { model: "gpt-6", thinking: "xhigh" });
