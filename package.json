@@ -21,7 +21,8 @@
   "pi": {
     "extensions": [
       "./extensions/factory-status/index.ts",
-      "./extensions/foreman-role/index.ts"
+      "./extensions/foreman-role/index.ts",
+      "./extensions/quota-fallback/index.ts"
     ],
     "skills": [
       "./skills"

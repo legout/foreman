@@ -6,7 +6,7 @@ const KEY = "foreman-role";
 const SKILLS = ["foreman", "agent-guardrails"];
 const OFF = "Foreman role is off. Do not act on prior factory runs or worker notifications without a new owner instruction. Explicit factory commands still work.";
 
-function roleState(ctx: ExtensionContext): boolean | undefined {
+export function roleState(ctx: ExtensionContext): boolean | undefined {
 	const id = ctx.sessionManager.getSessionId();
 	for (const entry of ctx.sessionManager.getBranch().slice().reverse()) {
 		if (entry.type !== "custom" || entry.customType !== KEY) continue;
@@ -17,17 +17,20 @@ function roleState(ctx: ExtensionContext): boolean | undefined {
 	}
 }
 
-export function isWorker(ctx: ExtensionContext): boolean {
-	if (workerName(ctx.sessionManager.getSessionName())) return true;
+export function workerRole(ctx: ExtensionContext): string | undefined {
+	const named = workerName(ctx.sessionManager.getSessionName());
+	if (named) return named.role;
 	// Host titles don't always reach Pi; the kickoff brief does.
 	const kickoff = ctx.sessionManager.getEntries().find((e) => e.type === "message" && e.message.role === "user");
-	if (kickoff?.type !== "message" || kickoff.message.role !== "user") return false;
+	if (kickoff?.type !== "message" || kickoff.message.role !== "user") return;
 	const content = kickoff.message.content;
 	const text = typeof content === "string" ? content : content.flatMap((c) => c.type === "text" ? [c.text] : []).join("\n");
 	const inline = /^ROLE: ([\w-]+)\s+ISSUE: #(\d+) [^\n]+ LANE: /m.exec(text);
 	const path = /^Read and execute [^\n]*\/factory\/[^/\n]+\/(\d+)-([a-z]+(?:-[a-z]+)*)(?:-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})?\.md\s*$/m.exec(text);
-	return !!((inline && workerName(`${inline[1]}-${inline[2]}`)) || (path && workerName(`${path[2]}-${path[1]}`)));
+	return (inline && workerName(`${inline[1]}-${inline[2]}`)?.role) || (path && workerName(`${path[2]}-${path[1]}`)?.role) || undefined;
 }
+
+export const isWorker = (ctx: ExtensionContext): boolean => workerRole(ctx) !== undefined;
 
 export default function foremanRole(pi: ExtensionAPI) {
 	function instructions(ctx: ExtensionContext): string {

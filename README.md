@@ -86,7 +86,7 @@ Foreman does not implement changes itself or release or deploy them. For repeata
 
 ## Choose or customise models
 
-Browse [the preset JSON files](skills/foreman/profiles). Each worker role has an ordered fallback list of model IDs and thinking levels: Foreman takes the first entry the host lists and moves on when a model is missing or its quota runs out during a run. Choose the Foreman session’s own model when you launch it; the profile does not switch an already running session.
+Browse [the preset JSON files](skills/foreman/profiles). Each worker role has an ordered fallback list of model IDs and thinking levels: Foreman takes the first entry the host lists and moves on when a model is missing or its quota runs out during a run. Choose the Foreman session’s own model when you launch it; the profile does not switch an already running session, except that a Pi worker or Foreman session whose model hits a usage limit moves itself to the next entry and continues.
 
 | Preset | Use when you have |
 |---|---|
