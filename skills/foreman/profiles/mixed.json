@@ -52,11 +52,11 @@
     ],
     "builder-ui": [
       {
-        "model": "claude-code/claude-fable-5-2",
-        "thinking": "high"
+        "model": "kimi-coding/k3.1-pro",
+        "thinking": "max"
       },
       {
-        "model": "kimi-coding/k3.1-pro",
+        "model": "claude-code/claude-fable-5-2",
         "thinking": "high"
       },
       {
@@ -90,7 +90,7 @@
         "thinking": "xhigh"
       },
       {
-        "model": "openai-codex/gpt-6.1-sol",
+        "model": "openai-codex/gpt-6.2-sol",
         "thinking": "xhigh"
       }
     ],

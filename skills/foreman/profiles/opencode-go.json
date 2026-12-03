@@ -4,27 +4,43 @@
   "roles": {
     "foreman": [
       {
-        "model": "opencode-go/gpt-6-luna",
+        "model": "opencode-go/glm-5.3-flash",
         "thinking": "high"
       },
       {
         "model": "opencode-go/claude-haiku-5-5",
+        "thinking": "high"
+      },
+      {
+        "model": "opencode-go/gpt-6-luna",
         "thinking": "high"
       }
     ],
     "builder-quick": [
       {
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "thinking": "low"
+      },
+      {
+        "model": "opencode-go/glm-5.3-flash",
+        "thinking": "low"
+      },
+      {
         "model": "opencode-go/claude-haiku-5-5",
         "thinking": "low"
       },
       {
-        "model": "opencode-go/deepseek-v4.1-flash",
+        "model": "opencode-go/gpt-6-luna",
         "thinking": "low"
       }
     ],
     "builder": [
       {
-        "model": "opencode-go/minimax-m3",
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "thinking": "high"
+      },
+      {
+        "model": "opencode-go/glm-5.3-flash",
         "thinking": "high"
       },
       {
@@ -38,8 +54,8 @@
         "thinking": "max"
       },
       {
-        "model": "opencode-go/minimax-m3",
-        "thinking": "high"
+        "model": "opencode-go/glm-5.3",
+        "thinking": "max"
       }
     ],
     "builder-ui": [
@@ -64,7 +80,7 @@
     ],
     "tester": [
       {
-        "model": "opencode-go/qwen3.8-max",
+        "model": "opencode-go/qwen3.8-flash",
         "thinking": "high"
       },
       {
@@ -78,7 +94,7 @@
         "thinking": "max"
       },
       {
-        "model": "opencode-go/qwen3.8-max",
+        "model": "opencode-go/qwen4-max",
         "thinking": "high"
       }
     ],
@@ -104,7 +120,7 @@
     ],
     "oracle": [
       {
-        "model": "opencode-go/qwen3.8-max",
+        "model": "opencode-go/qwen4-max",
         "thinking": "high"
       },
       {
