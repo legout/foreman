@@ -27,7 +27,7 @@ export default function quotaFallback(pi: ExtensionAPI) {
 
 	pi.on("agent_before_settle", async (event, ctx) => {
 		if (event.outcome !== "error") return;
-		const failed = ctx.sessionManager.getBranch().at(-1);
+		const failed = ctx.sessionManager.getBranch().findLast((e) => e.type === "message");
 		if (failed?.type !== "message" || failed.message.role !== "assistant" || failed.message.stopReason !== "error") return;
 		if (!isQuotaError(failed.message.errorMessage)) return;
 		const chain = chainFor(ctx);
