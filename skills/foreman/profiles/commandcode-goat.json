@@ -1,0 +1,17 @@
+{
+  "description": "Command Code GOAT via the Pi command-code provider. Plan allowance is shared; extra credits may be charged after limits.",
+  "cli": "pi",
+  "roles": {
+    "foreman": [{"model": "command-code/zai-org/GLM-5.4", "thinking": "high"}, {"model": "command-code/gpt-6-luna", "thinking": "high"}],
+    "builder-quick": [{"model": "command-code/deepseek/deepseek-v4.1-flash", "thinking": "low"}, {"model": "command-code/z-ai/glm-5.3-flash", "thinking": "low"}],
+    "builder": [{"model": "command-code/zai-org/GLM-5.4", "thinking": "high"}, {"model": "command-code/claude-sonnet-5-5", "thinking": "high"}],
+    "builder-deep": [{"model": "command-code/moonshotai/Kimi-K3.1-Pro", "thinking": "max"}, {"model": "command-code/zai-org/GLM-5.4", "thinking": "max"}],
+    "builder-ui": [{"model": "command-code/claude-sonnet-5-5", "thinking": "high"}],
+    "writer": [{"model": "command-code/claude-sonnet-5-5", "thinking": "medium"}, {"model": "command-code/gpt-6-luna", "thinking": "medium"}],
+    "tester": [{"model": "command-code/Qwen/Qwen4-Max", "thinking": "high"}, {"model": "command-code/gpt-6-luna", "thinking": "high"}],
+    "reviewer": [{"model": "command-code/deepseek/deepseek-v4-pro", "thinking": "max"}, {"model": "command-code/Qwen/Qwen4-Max", "thinking": "high"}],
+    "verifier": [{"model": "command-code/Qwen/Qwen4-Max", "thinking": "medium"}, {"model": "command-code/gpt-6-luna", "thinking": "medium"}],
+    "scout": [{"model": "command-code/deepseek/deepseek-v4.1-flash", "thinking": "low"}, {"model": "command-code/z-ai/glm-5.3-flash", "thinking": "low"}],
+    "oracle": [{"model": "command-code/Qwen/Qwen4-Max", "thinking": "high"}, {"model": "command-code/deepseek/deepseek-v4-pro", "thinking": "max"}]
+  }
+}

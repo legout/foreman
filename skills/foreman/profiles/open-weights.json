@@ -44,11 +44,11 @@
     ],
     "builder-ui": [
       {
-        "model": "zai/glm-5.4",
+        "model": "kimi-coding/k3.1-pro",
         "thinking": "high"
       },
       {
-        "model": "kimi-coding/k3.1-pro",
+        "model": "zai/glm-5.4",
         "thinking": "high"
       }
     ],

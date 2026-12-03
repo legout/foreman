@@ -4,6 +4,12 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+### New
+- Add Command Code GOAT, Pro and Max Pi-provider model profiles.
+
+### Changed
+- Prefer Kimi for the open-weights UI builder; document provider access and shared-allowance limits.
+
 ## 0.5.1 - 2026-12-03
 
 No re-init needed: the project template and labels are unchanged.

@@ -95,6 +95,9 @@ Browse [the preset JSON files](skills/foreman/profiles). Each worker role has an
 | `claude` | A Claude subscription |
 | `open-weights` | Direct open-weight providers or CommandCode |
 | `opencode-go` | An OpenCode Go subscription; set `OPENCODE_API_KEY` for Pi on the worker host |
+| `commandcode-goat`, `commandcode-pro`, `commandcode-max` | The corresponding Command Code subscription and [Pi provider](https://github.com/CommandCodeAI/pi-commandcode-provider) on the worker host |
+
+Command Code's $1 Go plan does not include Pi provider access; its CLI is not currently a Foreman worker adapter, so there is no `commandcode-go` preset. Command Code's shared allowances and optional paid credits can limit or charge multiple models together; switching models does not guarantee more included usage. OpenCode Go's DeepSeek models require Global regions enabled in workspace privacy settings. Confirm model availability and data policy on the worker host before dispatch.
 
 To use a custom profile, initialise with the closest preset, then run this **from the project root**:
 
