@@ -4,6 +4,13 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-03
+
+No re-init needed: the project template and labels are unchanged.
+
+### Changed
+- Update the `mixed` UI-builder and reviewer fallback chains and the `opencode-go` role model chains. The `mixed` deep builder continues to prefer Opus.
+
 ## 0.5.0 - 2026-12-03
 
 No re-init needed: the `AGENTS.md` template and labels are unchanged. Re-run the install command so Pi workers load the new extension.
