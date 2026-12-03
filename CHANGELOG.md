@@ -4,6 +4,9 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+### Changed
+- Quota blocks expire: a usage-limit error blocks its chain entry until the error's reset time (or 1 hour), recorded as an issue comment; an owner message that a model is back clears it. Profiles are not edited.
+
 ## 0.6.0 - 2026-12-03
 
 No re-init needed: the project template and labels are unchanged.
