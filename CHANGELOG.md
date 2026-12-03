@@ -4,6 +4,9 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+### Changed
+- When a worker's model hits a usage limit, quota or billing error, Foreman starts a fresh worker on the role's next profile entry for the rest of the run. Pi does not retry these errors, and the host catalog does not show remaining budget.
+
 ## 0.4.0 - 2026-12-02
 
 **Existing projects:** After updating Foreman, re-run `init.sh <repo>` without a preset and use `/factory-init` to merge the updated factory template. Update between runs so dispatch and report instructions stay in sync.

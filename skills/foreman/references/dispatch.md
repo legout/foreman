@@ -17,7 +17,7 @@ Pick the first host whose check passes, then read only its adapter.
 
 - Use host-managed placement where available. One writer per isolated checkout; successive writers reuse it. Give reviewers and verifiers separate read-only checkouts at the PR head or integrated verification SHA.
 - Before any write, check the worker's cwd, branch, and base against the brief.
-- Launch fresh interactive workers, not one-shot or print sessions. Resolve model and thinking through the live host catalog; name any profile fallback in the issue comment. Don't guess aliases.
+- Launch fresh interactive workers, not one-shot or print sessions. Resolve model and thinking through the live host catalog; it lists configured models, not remaining quota. Name any profile fallback in the issue comment. Don't guess aliases.
 
 ## Start attempts
 
@@ -56,7 +56,7 @@ Give a fresh worker the answer or accepted findings and scoped validation after 
 
 ## Stuck workers
 
-If a notification has no report, inspect host status or logs. For `BLOCKED:`, read the report and close the worker as usual. For host `blocked` or `error` without a report, read the reason once and answer or replace the worker. If the host or adapter heartbeat shows no progress, interrupt and give one steering follow-up. After two failures, escalate the lane.
+If a notification has no report, inspect host status or logs. For `BLOCKED:`, read the report and close the worker as usual. For host `blocked` or `error` without a report, read the reason once and answer or replace the worker. A usage-limit, quota or billing error leaves the model spent for hours, and Pi fails fast on it instead of retrying: treat that chain entry as missing until the reset time the error names, otherwise for the rest of the run. Close the worker and start a fresh one on the role's next entry in the same checkout, naming the fallback on the issue. Its brief names the current branch head and any uncommitted changes, and tells it to continue from them rather than report a preflight mismatch or discard them. That replacement is not a failed attempt. With no entry left, set `needs:owner`. If the host or adapter heartbeat shows no progress, interrupt and give one steering follow-up. After two failures, escalate the lane.
 
 ## Owner gates
 
