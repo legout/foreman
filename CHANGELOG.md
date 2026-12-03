@@ -4,11 +4,16 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-03
+
+No re-init needed: the `AGENTS.md` template and labels are unchanged. Re-run the install command so Pi workers load the new extension.
+
 ### New
 - Pi workers and the Foreman session (when `/foreman` is active) switch themselves to the next profile entry when their model hits a usage-limit, quota or billing error, and continue the same turn. Transient rate limits still use Pi's own retry.
 
 ### Changed
 - When a worker's model hits a usage limit, quota or billing error, Foreman starts a fresh worker on the role's next profile entry for the rest of the run. Pi does not retry these errors, and the host catalog does not show remaining budget.
+- Foreman compares each delta with a check's inputs before rerunning it, and BB workers verify their branch inside their own checkout.
 
 ## 0.4.0 - 2026-12-02
 
