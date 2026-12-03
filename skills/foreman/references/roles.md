@@ -23,6 +23,8 @@ Read the profile name from `.foreman/profile` (default `mixed`). Load `.foreman/
 | `scout` | spike | — | research |
 | `oracle` | spike, stuck | — | guardrails |
 
+Launch resolution: take the first entry of the role's chain that has no active quota block (see [dispatch.md](dispatch.md), stuck-worker rule). Before starting, read the issue's `Quota block` comments and skip entries inside their window. The profile itself is never edited to reflect a block.
+
 Each shipped profile keeps the reviewer on a model that no builder uses, and keeps the tester on a different model from `builder-deep`. When you edit a profile, keep both properties, and prefer a different model family.
 
 Launch roles marked `—` read-only per the adapter.
