@@ -4,6 +4,10 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-03
+
+No re-init needed: the project template and labels are unchanged.
+
 ### New
 - Add Command Code GOAT, Pro and Max Pi-provider model profiles.
 
