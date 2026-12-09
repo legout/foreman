@@ -1,36 +1,36 @@
 # Plan to issues
 
-The input is an approved plan from `write-implementation-plan`. Map its tasks to issues; do not slice the work again. If the plan is not approved under `planning-contract`, or if any task lacks files or a completion criterion, stop and name the gap.
+The input is an approved plan from `write-implementation-plan`. Map each independently acceptable goal or gated step to an issue; do not ticket implementation instructions. Stop for missing approval, an unclear goal or missing acceptance evidence, not for lack of exact file paths.
 
 ## Mapping
 
 | Plan field | Issue |
 |---|---|
 | Task title | Title |
-| Behavior and edge cases | **Goal** (one line) plus context |
+| Observable outcome and boundary | **Goal**, non-goals and guarantees |
 | Completion criterion and the behavior it proves | **Acceptance criteria** (checkboxes) |
-| Exact files to create or modify | **Touches** |
+| Write scope for coordination | **Touches** (expected modules or files; resolve before parallel dispatch) |
 | Prerequisites | **Depends on #n** (the issue numbers of those tasks) |
-| Plan path and task number | **Source** |
-| Validation unit and focused command | A **Validation** section, copied verbatim; the foreman copies it into the brief |
+| Approved plan and goal or step | **Source** |
+| Agreed check, independent expectation or applicable existing evidence | **Validation**; carry it into the brief |
 
-Pick each lane from the task's validation risk class:
+Use the plan's risk class if given; otherwise route by the Foreman lane criteria:
 
 - **low risk** → `lane:quick`;
 - **normal risk** → `lane:standard`;
 - **high risk** → `lane:deep`;
-- the plan's **final verification task** → `lane:deep`, with `Depends on` listing every implementation issue. It is verify-only: verifier role, no builder.
+- **final verification**, when required → `lane:deep`, blocked by the implementation issues. Assign only a verifier, not a builder.
 
 Add `ui` or `docs` wherever they fit. Keep an expand → migrate → contract sequence as a chain of dependencies, and never merge its steps into one issue.
 
 ## Steps
 
 1. Show the table of title, lane, and depends-on, and wait for the owner's approval.
-2. Create an epic linking the plan, then use the issue and edge steps below.
+2. For one issue, link the plan directly. For several issues, link the plan from an epic and add its children below. Do not invent a verifier ticket for evidence already assigned to a goal.
 
 ## Issues and edges
 
-1. Use `gh issue create` for each task, in dependency order, with its `Depends on #n` text. Add it to the epic: `gh api repos/<o>/<r>/issues/<epic>/sub_issues -F sub_issue_id=<id>` (numeric REST ID, not issue number).
+1. Use `gh issue create` for each task, in dependency order, with its `Depends on #n` text. If there is an epic, add it: `gh api repos/<o>/<r>/issues/<epic>/sub_issues -F sub_issue_id=<id>` (numeric REST ID, not issue number).
 2. For every edge, write the native relationship on the blocked issue:
    ```sh
    id=$(gh api "repos/$repo/issues/$prerequisite" --jq .id)

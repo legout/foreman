@@ -13,9 +13,9 @@ Read the profile name from `.foreman/profile` (default `mixed`). Load `.foreman/
 | Role | Lane or label | Writes | Skills |
 |---|---|---|---|
 | `builder-quick` | quick | code | guardrails |
-| `builder` | standard | code and tests | guardrails, tdd, systematic-debugging |
+| `builder` | standard | code and tests | guardrails; tdd for assigned red/green, systematic-debugging for bugs |
 | `builder-deep` | deep | code | guardrails, tdd, systematic-debugging |
-| `builder-ui` | `ui` | code | guardrails, tdd, impeccable |
+| `builder-ui` | `ui` | code | guardrails, impeccable; tdd for assigned red/green |
 | `writer` | `docs` | docs | guardrails, documentation-writer |
 | `tester` | deep | tests | guardrails, tdd |
 | `reviewer` | risk trigger, deep | — | guardrails |

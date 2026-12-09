@@ -39,7 +39,7 @@ SKILLS: load <skills> before starting.
 GOAL: <one line>
 ACCEPTANCE CRITERIA: <checklist from the issue>
 SCOPE: may edit <files/modules>; must not touch <...>.  NON-GOALS: <...>
-VALIDATION: <changed behavior at risk → smallest check and exact command | no local check → why the diff or existing evidence suffices>.
+VALIDATION: <agreed check and independently expected result, or applicable prior evidence; include required lane/project gates>.
 DONE WHEN: <criteria met + evidence>; report per your role in AGENTS.md and end the turn. A fresh worker handles any next pass.
 ```
 
