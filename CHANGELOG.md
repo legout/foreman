@@ -4,6 +4,8 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-09
+
 ### Changed
 - A bounded goal defaults to one issue with its own acceptance evidence. Multi-issue plans keep dependency edges; a separate verifier issue is for integrated claims or a project requirement. Standard workers follow the agreed check instead of blanket test-first; deep and project gates still apply. To adopt the worker template and label in existing projects, rerun `init.sh <repo>` and merge the template with `/factory-init`, retaining project-specific gates.
 - Quota blocks expire: a usage-limit error blocks its chain entry until the error's reset time (or 1 hour), recorded as an issue comment; an owner message that a model is back clears it. Profiles are not edited.
