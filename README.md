@@ -67,7 +67,7 @@ Run one of the commands below to start work. They also work without activating t
 
 | Host | Surface | Install from this checkout |
 |---|---|---|
-| BB 0.50.1 | Collapsible card above the Foreman thread composer | `./setup.sh --plugins bb` |
+| BB 0.51 | Collapsible card above the Foreman thread composer | `./setup.sh --plugins bb` |
 | Paseo 0.18.2+ | Composer pill with a detail panel | `./setup.sh --plugins paseo` on the daemon host (enable plugins in Settings → Plugins) |
 
 Use the updated Foreman Pi package in the parent session. In initialized projects the view starts automatically outside worker sessions; `/factory-status on` and `off` control publication. Without a companion, `/factory-status` still emits a text snapshot in RPC mode where the host displays notifications. BB receives an expiring read-only projection over its plugin RPC. Paseo reads a short-lived owner-only snapshot and requires Pi and the daemon plugin to share the same OS user and `$XDG_STATE_HOME` (or its default). GitHub and host observations remain the sources of truth; neither plugin controls the factory.

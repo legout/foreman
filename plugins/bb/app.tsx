@@ -43,7 +43,7 @@ function ForemanCard({ threadId }: { threadId: string }) {
 	async function inspect(id: string) {
 		setMessage("");
 		try {
-			const children = await sdk.threads.list({ parentThreadId: threadId, threadIds: [id] });
+			const children = await sdk.threads.list({ parentThreadId: threadId, threadIds: [id], limit: 1 });
 			if (!children.some((child) => child.id === id)) return setMessage("This worker is no longer available.");
 			navigation.toThread(id);
 		} catch { setMessage("Could not verify the selected worker."); }

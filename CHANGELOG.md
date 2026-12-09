@@ -4,6 +4,9 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+### Changed
+- The BB status plugin accepts bb 0.51.x and builds against plugin SDK 0.6.216 (`threads.list` now takes `limit`).
+
 ## 0.7.0 - 2026-12-09
 
 ### Changed
