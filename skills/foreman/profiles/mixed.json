@@ -4,12 +4,8 @@
   "roles": {
     "foreman": [
       {
-        "model": "openai-codex/gpt-6.1-terra",
-        "thinking": "high"
-      },
-      {
-        "model": "openai-codex/gpt-6.2-sol",
-        "thinking": "high"
+        "model": "openai-codex/gpt-6.3-astra",
+        "thinking": "medium"
       }
     ],
     "builder-quick": [
@@ -28,11 +24,15 @@
     ],
     "builder": [
       {
-        "model": "claude-code/claude-sonnet-5-5",
-        "thinking": "high"
+        "model": "openai-codex/gpt-6.3-astra",
+        "thinking": "low"
       },
       {
         "model": "zai/glm-5.4",
+        "thinking": "high"
+      },
+      {
+        "model": "claude-code/claude-sonnet-5-5",
         "thinking": "high"
       },
       {
@@ -86,11 +86,11 @@
     ],
     "reviewer": [
       {
-        "model": "openai-codex/gpt-6.2-astra",
+        "model": "openai-codex/gpt-6.3-astra",
         "thinking": "xhigh"
       },
       {
-        "model": "openai-codex/gpt-6.2-sol",
+        "model": "openai-codex/gpt-6.1-sol",
         "thinking": "xhigh"
       }
     ],
@@ -120,11 +120,11 @@
     ],
     "oracle": [
       {
-        "model": "openai-codex/gpt-6.2-astra",
+        "model": "openai-codex/gpt-6.3-astra",
         "thinking": "xhigh"
       },
       {
-        "model": "claude-code/claude-opus-5-5",
+        "model": "claude-code/claude-fable-5-2",
         "thinking": "xhigh"
       }
     ]

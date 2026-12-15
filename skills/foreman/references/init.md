@@ -21,13 +21,13 @@ Never change the **Authority** section without the owner's explicit approval. As
 
 1. **Block.** Delete the whole block. Its review ground rules now live in `agent-guardrails`, its routing in the foreman skill, and its worktree and host rules in the host adapter. Carry over only facts that are specific to the project: the documentation map goes to **Sources of truth**, and resource limits go to **Focused test**. Keep `project/agents/*.md` and all owner text outside the block.
 2. **Authority.** The old block paused before integration. Ask the owner whether the foreman may squash-merge after its gates, and list every tag or workflow that publishes a release as needing the owner.
-3. **Planning.** Route approved bounded goals to `/factory-job`; route work that needs design to `shape-design` and approved plans to `/to-issues`.
+3. **Planning.** Route approved bounded goals to `/foreman-job`; route work that needs design to `shape-design` and approved plans to `/to-issues`.
 4. **Running work.** For each candidate branch an old run left behind, the owner chooses one of:
    - land it: push it as `issue/<n>-<slug>` and file an issue with criteria that name the commit and any merge conflicts against the default branch; finished reviews count as evidence;
    - park it;
    - drop it.
 
    When a plan's remaining tasks continue, file them as issues per [plan-to-issues.md](plan-to-issues.md), amend the plan's execution model in one commit, and close the old tracker record with links to the new issues. Old run state under `~/.local/state/` is an archive and is never read.
-5. **Backlog.** Old tracker records usually lack **Goal**, **Acceptance criteria**, and **Touches**. Leave them unlabelled; `/factory-run` triages each one with the owner. Map old triage labels in the same pass (`ready-for-agent` becomes a lane plus `status:ready`, and `needs-info` becomes `needs:owner`).
+5. **Backlog.** Old tracker records usually lack **Goal**, **Acceptance criteria**, and **Touches**. Leave them unlabelled; `/foreman-run` triages each one with the owner. Map old triage labels in the same pass (`ready-for-agent` becomes a lane plus `status:ready`, and `needs-info` becomes `needs:owner`).
 
 The machine-wide cleanup (old package, prompt copies, `orchestrate-implementation`) is in the README and waits until the last project has moved.

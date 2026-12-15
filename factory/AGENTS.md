@@ -1,6 +1,6 @@
 # Agent software factory
 
-One **foreman** agent session runs this project. It triages GitHub issues, routes each one to a lane, starts **worker** agent sessions on its host (Herdr, Paseo, or BB), checks their results, and merges the work. The foreman follows the `foreman` skill. Workers follow the shared rules below and the section for their role.
+One **foreman** agent session runs this project. It triages GitHub issues, routes each one to a lane, starts **worker** agent sessions on its host (Herdr, Paseo, BB, or Orca), checks their results, and merges the work. The foreman follows the `foreman` skill. Workers follow the shared rules below and the section for their role.
 
 ## Project
 
@@ -51,10 +51,11 @@ One implementation issue produces one branch (`issue/<n>-<slug>`) and one PR, wh
 ## Shared rules (every session)
 
 - Load the `agent-guardrails` skill before you implement, test, review, or claim completion.
-- Make the smallest change that meets the acceptance criteria. Put extra ideas in one line of your report, not in code.
+- Use the simplest complete solution for the approved operating model. Preserve existing guarantees. Don't build abstractions, synchronization, recovery or configuration for hypothetical needs. Put extra ideas in one line of your report, not in code.
+- If about 10–15 minutes pass without a checkable result, tell the foreman what's in the way and what you'll try next. No routine updates or automatic timeout.
 - **Standard:** use the agreed evidence against an independent expectation. A real bug with a cheap, stable reproduction gets a failing regression test first; extend an existing test if possible. New behavior does not automatically require a new test.
 - **Deep:** keep the independent tester's red → builder's green proof for behavior changes. Explicit project test and CI requirements apply in every lane.
-- Run only the checks your brief assigns. Do not rerun a check that is already green unless something relevant changed.
+- Reuse suitable fixtures, synthetic data, browser flows and tools. Run only the checks your brief assigns. Do not rerun a check that is already green unless something relevant changed.
 - Run slow commands (full suites, builds, `gh run watch`) in the background where your host allows it, and never sleep-poll.
 - **Talking to the foreman** happens on GitHub: post the comment your role asks for. If the brief assigns an attempt, include `Foreman-Attempt: <uuid>` and `Foreman-SHA: <full SHA>` on separate lines (the actual commit covered by the report; explain if a blocked preflight has none). Run the wake-up step if specified, then end your turn.
 - Workers are child sessions. Do not run `memo` or write shared memory, wiki, or knowledge notes; global "parent session" rules do not apply to you.
@@ -79,5 +80,5 @@ One implementation issue produces one branch (`issue/<n>-<slug>`) and one PR, wh
 
 ## Read-only workers (reviewer, verifier)
 
-- **Reviewer**: apply the dispatch contract pasted in your brief. Post one PR comment that ends with the verdict `pass` or `fix-first`. Then end your turn. Never edit files or start a recheck.
+- **Reviewer**: apply the dispatch contract pasted in your brief. Bundle all proven findings in one PR comment that ends with the verdict `pass` or `fix-first`. Then end your turn. Never edit files or start a recheck.
 - **Verifier**: build the artifact and drive the issue's user journey through the real CLI or browser. Post what you observed against each acceptance criterion. Then end your turn. Report a failure; do not fix it.

@@ -4,6 +4,7 @@ import {
 	activationDecision,
 	buildView,
 	herdrWorkers,
+	orcaWorkers,
 	layers,
 	parseArgvModel,
 	parseIssue,
@@ -114,6 +115,21 @@ test("paseo: factory labels win, name and worktree are the fallback", () => {
 	]);
 });
 
+test("orca: match only current dispatches in the bound run and repository checkout", () => {
+	const attempt = "123e4567-e89b-42d3-a456-426614174000";
+	const task = { id: "task_1", title: `builder-deep-42-${attempt}`, dispatchId: "ctx_1" };
+	const tasks = { runId: "run_1", tasks: [task, { id: "task_2", title: "builder-12", dispatchId: "ctx_2" }] };
+	const row = { taskId: task.id, dispatchId: task.dispatchId, workspace: "repo::/w/42", state: "ready", outcome: "in_progress", liveness: "live", host: "local" };
+	const list = { scope: { run: "run_1", source: "flag" }, workers: [
+		row, { ...row, dispatchId: "ctx_old" }, { ...row, workspace: "other::/w/42/sub" },
+		{ ...row, taskId: "task_2", dispatchId: "ctx_2" }, { ...row, terminalState: "released" },
+	] };
+	const paths = new Set(["/w/42"]);
+	const workers = orcaWorkers(tasks, list, paths);
+	assert.deepEqual(workers, [{ host: "orca", id: "ctx_1", issue: 42, role: "builder-deep", attempt, status: "working" }]);
+	assert.throws(() => orcaWorkers(tasks, { ...list, scope: { source: "all" } }, paths));
+});
+
 test("activation: workers stay quiet", () => {
 	assert.equal(activationDecision({ hasProfile: true, linkedWorktree: true, sessionName: undefined }), false);
 	assert.equal(activationDecision({ hasProfile: true, linkedWorktree: false, sessionName: "builder-57" }), false);
@@ -121,9 +137,10 @@ test("activation: workers stay quiet", () => {
 	assert.equal(activationDecision({ hasProfile: false, linkedWorktree: false, sessionName: undefined }), false);
 });
 
-test("factory-run input pins issues", () => {
-	assert.deepEqual(runIssueNumbers("/factory-run 42 #43"), [42, 43]);
-	assert.deepEqual(runIssueNumbers("/factory-run"), []);
+test("foreman-run input pins issues", () => {
+	assert.deepEqual(runIssueNumbers("/foreman-run 42 #43"), [42, 43]);
+	assert.deepEqual(runIssueNumbers("/foreman-run"), []);
+	assert.equal(runIssueNumbers("/factory-run 42"), undefined);
 	assert.equal(runIssueNumbers("hello 42"), undefined);
 });
 

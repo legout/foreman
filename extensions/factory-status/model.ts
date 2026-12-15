@@ -21,7 +21,7 @@ export type Issue = {
 };
 export type WorkerStatus = "working" | "idle" | "blocked" | "error" | "exited" | "unknown";
 export type Worker = {
-	host: "herdr" | "paseo" | "bb";
+	host: "herdr" | "paseo" | "bb" | "orca";
 	id: string;
 	role: string;
 	issue: number;
@@ -121,6 +121,27 @@ export function paseoWorkers(json: any, worktrees: Set<string>, home: string, re
 	return out;
 }
 
+/** A task can outlive several dispatches. Only its current attempt owns the checkout. */
+export function orcaWorkers(tasks: any, inventory: any, worktrees: Set<string>): Worker[] {
+	if (!tasks.runId || inventory.scope?.source !== "flag" || inventory.scope.run !== tasks.runId) {
+		throw new Error("Orca worker inventory is not scoped to the current run");
+	}
+	const byId = new Map<string, { title: string; dispatchId: string }>();
+	for (const task of tasks.tasks) byId.set(task.id, task);
+	const out: Worker[] = [];
+	for (const row of inventory.workers) {
+		const task = byId.get(row.taskId);
+		if (!task || !row.dispatchId || task.dispatchId !== row.dispatchId || row.host !== "local" || row.terminalState === "released") continue;
+		const w = workerName(task.title);
+		const path = typeof row.workspace === "string" && /^[^:]+::(.+)$/.exec(row.workspace)?.[1];
+		if (!w?.attempt || !path || !inPaths(path, worktrees)) continue;
+		const status = row.liveness === "exited" ? "exited" : row.state === "failed" ? "error"
+			: row.state === "succeeded" ? "idle" : row.liveness === "live" && row.outcome === "in_progress" ? "working" : "unknown";
+		out.push({ host: "orca", id: row.dispatchId, ...w, status });
+	}
+	return out;
+}
+
 export function bbWorkers(json: any): Worker[] {
 	const out: Worker[] = [];
 	for (const t of Array.isArray(json) ? json : []) {
@@ -147,7 +168,7 @@ export function activationDecision(o: { hasProfile: boolean; linkedWorktree: boo
 }
 
 export function runIssueNumbers(text: string): number[] | undefined {
-	const m = /^\/factory-run\b(.*)$/s.exec(text.trim());
+	const m = /^\/foreman-run\b(.*)$/s.exec(text.trim());
 	return m ? [...m[1].matchAll(/#?(\d+)/g)].map((x) => Number(x[1])) : undefined;
 }
 
@@ -305,7 +326,7 @@ export function widgetLines(v: View, st: Style = plain, now = Date.now(), max = 
 	const nextLine = next.length ? `${st("dim", "○")} next: ${next.slice(0, 3).map((t) => `#${t.issue.number}${why(t)}`).join(" · ")}${more}` : undefined;
 
 	const room = max - 1 - (nextLine ? 1 : 0) - (v.notes.length ? 1 : 0);
-	if (body.length > room) body.splice(room - 1, body.length, st("dim", `… +${body.length - room + 1} more (/factory-status)`));
+	if (body.length > room) body.splice(room - 1, body.length, st("dim", `… +${body.length - room + 1} more (/foreman-status)`));
 	lines.push(...body);
 	if (nextLine) lines.push(nextLine);
 	if (v.notes.length) lines.push(st("warning", `⚠ ${v.notes.join(" · ")}`));

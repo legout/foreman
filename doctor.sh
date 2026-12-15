@@ -12,16 +12,29 @@ chk()  { if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1" "$3"; fi; }
 version=$(node -p "require('$here/package.json').version")
 echo "foreman $version"
 if [ -f .foreman/version ] && [ "$(cat .foreman/version)" != "$version" ]; then
-  warn "this project was initialised with foreman $(cat .foreman/version); re-run init.sh here, then /factory-init"
+  warn "this project was initialised with foreman $(cat .foreman/version); re-run init.sh here, then /foreman-init"
 fi
 echo "tools"
 chk "gh authenticated"   "gh auth status" "gh auth login"
 echo "hosts (at least one)"
 hosts=0
-command -v hc    >/dev/null && { chk "herdr-core running" "hc ls" "start the Herdr app"; hosts=1; }
-command -v paseo >/dev/null && { chk "paseo daemon" "paseo status" "paseo start"; hosts=1; }
-command -v bb    >/dev/null && { chk "bb server" "bb status --json" "start BB"; hosts=1; }
-[ $hosts = 1 ] || bad "worker host" "install Herdr (hc), Paseo, or BB"
+host() {
+  local name=$1; shift
+  if "$@" >/dev/null 2>&1; then ok "$name"; hosts=1
+  else warn "$name unavailable"; fi
+}
+command -v hc    >/dev/null && host "Herdr" hc ls
+command -v paseo >/dev/null && host "Paseo" paseo status
+command -v bb    >/dev/null && host "BB" bb status --json
+source "$here/orca-cli.sh"
+orca_ready() {
+  "$orca_cli" status --environment local --json | node -e '
+    const {ok, result} = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+    if (!ok || !result?.app?.running || !result.runtime?.reachable ||
+        !result.runtime.capabilities?.includes("orchestration.contract.v1")) process.exit(1);'
+}
+command -v "$orca_cli" >/dev/null && host "Orca orchestration" orca_ready
+[ $hosts = 1 ] || bad "worker host" "start Herdr (hc), Paseo, BB, or Orca IDE with orchestration"
 
 echo "skills (~/.agents/skills)"
 skills=$(grep -oE -- '--skill [a-z-]+' "$here/setup.sh" | cut -d' ' -f2)   # one list: whatever setup.sh installs

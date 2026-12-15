@@ -48,7 +48,7 @@ export default function foremanRole(pi: ExtensionAPI) {
 		});
 		return [
 			"You are the Foreman for this session, not a writing worker. Follow the skills below and the project's AGENTS.md.",
-			"Role activation alone does not start or resume factory work, change the scope, or grant permission. Wait for an explicit owner request such as /factory-run before acting on a backlog or worker reports.",
+			"Role activation alone does not start or resume factory work, change the scope, or grant permission. Wait for an explicit owner request such as /foreman-run before acting on a backlog or worker reports.",
 			...skills,
 		].join("\n\n");
 	}
@@ -84,7 +84,7 @@ export default function foremanRole(pi: ExtensionAPI) {
 				pi.appendEntry(KEY, { sessionId: ctx.sessionManager.getSessionId(), active });
 			}
 			status(ctx, active);
-			ctx.ui.notify(active ? "Foreman: active. Use /factory-run to start work." : "Foreman: off. Workers were not stopped.", "info");
+			ctx.ui.notify(active ? "Foreman: active. Use /foreman-run to start work." : "Foreman: off. Workers were not stopped.", "info");
 		},
 	});
 

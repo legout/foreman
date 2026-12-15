@@ -33,8 +33,10 @@ if [[ -n "$plugins" ]]; then
   [[ ",$plugins," != *,paseo,* ]] || need paseo "Paseo daemon CLI"
 fi
 [ "$missing" = 0 ] || exit 1
+source "$here/orca-cli.sh"
 command -v hc >/dev/null || command -v paseo >/dev/null || command -v bb >/dev/null \
-  || { echo "missing: a worker host (hc/Herdr, paseo, or bb)" >&2; exit 1; }
+  || command -v "$orca_cli" >/dev/null \
+  || { echo "missing: a worker host (hc/Herdr, paseo, bb, or Orca IDE)" >&2; exit 1; }
 
 # Check all selected daemon registrations before making any changes.
 plugin_action() {
@@ -80,7 +82,7 @@ skills legout/skills --skill shape-design --skill planning-contract \
   --skill write-implementation-plan --skill domain-modeling --skill grilling \
   --skill deslop --skill test-diet --skill project-verification --skill make-release
 
-# Pi extras: /to-issues, /factory-* prompt commands (the package) and in-session subagents.
+# Pi extras: /to-issues, /foreman-* prompt commands (the package) and in-session subagents.
 if [[ ",$agents," == *,pi,* ]] && command -v pi >/dev/null; then
   pi install "${FOREMAN_SOURCE:-git:github.com/legout/foreman}"
   pi install npm:pi-subagents

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -11,7 +11,7 @@ function fixture(t: TestContext) {
 	const bin = join(root, "bin");
 	const log = join(root, "calls");
 	mkdirSync(bin);
-	copyFileSync(new URL("../setup.sh", import.meta.url), join(root, "setup.sh"));
+	for (const file of ["setup.sh", "orca-cli.sh"]) copyFileSync(new URL(`../${file}`, import.meta.url), join(root, file));
 	writeFileSync(join(root, "doctor.sh"), '#!/bin/sh\nprintf "doctor %s\\n" "$*" >> "$CALLS"\n', { mode: 0o700 });
 	for (const tool of ["gh", "git", "npx", "pi", "npm", "bb", "paseo"]) {
 		writeFileSync(join(bin, tool), `#!/bin/sh
@@ -34,6 +34,26 @@ esac
 		},
 	};
 }
+
+test("setup accepts Orca as the only host, not the Linux screen reader", (t) => {
+	const { root, run } = fixture(t);
+	const bin = join(root, "bin");
+	for (const host of ["bb", "paseo"]) rmSync(join(bin, host));
+	symlinkSync("/bin/bash", join(bin, "bash"));
+	symlinkSync("/usr/bin/dirname", join(bin, "dirname"));
+	const cli = join(bin, "Orca CLI");
+	writeFileSync(cli, '#!/bin/sh\nexit 0\n', { mode: 0o700 });
+	const env = { PATH: bin, ORCA_CLI_COMMAND: cli, ORCA_DEV_REPO_ROOT: "" };
+	const result = run([], env);
+	assert.equal(result.status, 0, result.stderr);
+	assert(result.calls.includes("doctor pi"));
+	if (process.platform === "linux") {
+		symlinkSync(cli, join(bin, "orca"));
+		const noHost = run([], { ...env, ORCA_CLI_COMMAND: "" });
+		assert.notEqual(noHost.status, 0);
+		assert.deepEqual(noHost.calls, [""]);
+	}
+});
 
 test("setup installs only explicitly selected companion plugins and preserves --agents", (t) => {
 	const { root, run } = fixture(t);

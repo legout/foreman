@@ -7,6 +7,7 @@ Pick the first host whose check passes, then read only its adapter.
 | Host | Detected by | Adapter |
 |---|---|---|
 | BB | `BB_THREAD_ID` is set | [hosts/bb.md](hosts/bb.md) |
+| Orca | `ORCA_CLI_COMMAND` is set in an Orca workspace | [hosts/orca.md](hosts/orca.md) |
 | Paseo | `PASEO_AGENT_ID` is set, or the Paseo MCP tools are available | [hosts/paseo.md](hosts/paseo.md) |
 | Herdr | `HC_TERMINAL_ID` is set | [hosts/herdr.md](hosts/herdr.md) |
 
@@ -29,7 +30,7 @@ GitHub is the durable record. Before calling the host's start operation, generat
 
 ## Brief
 
-Write each brief to `${XDG_STATE_HOME:-$HOME/.local/state}/factory/<repo>/<n>-<role>-<uuid>.md`, never inside the worktree. If the host's workers cannot read that file (for example, a remote machine), send the brief text inline instead. Fill in every field:
+Write each brief to `${XDG_STATE_HOME:-$HOME/.local/state}/factory/<repo>/<n>-<role>-<uuid>.md`, never inside the worktree. If the host's workers cannot read that file (for example, a remote machine), send the brief text inline instead. Keep the routing header. Use only the five fields below for the assignment; link the approved source and criterion IDs instead of copying whole specs. Append the host instructions and, for review, the mandatory [reviewer brief](#reviewer-brief).
 
 ```text
 ROLE: <role>   ISSUE: #<n> <url>   LANE: <lane>
@@ -37,12 +38,13 @@ ATTEMPT: <uuid>; include Foreman-Attempt and Foreman-SHA in your report.
 WORKTREE: <path or host workspace>  BRANCH: issue/<n>-<slug>  BASE: <sha>
 SKILLS: load <skills> before starting.
 GOAL: <one line>
-ACCEPTANCE CRITERIA: <checklist from the issue>
-SCOPE: may edit <files/modules>; must not touch <...>.  NON-GOALS: <...>
+ACCEPTANCE CRITERIA: <observable outcomes and source references>
+SCOPE: <approved use, write boundary, guarantees and exclusions>
 VALIDATION: <agreed check and independently expected result, or applicable prior evidence; include required lane/project gates>.
 DONE WHEN: <criteria met + evidence>; report per your role in AGENTS.md and end the turn. A fresh worker handles any next pass.
 ```
 
+- Point to reusable fixtures, synthetic data, browser journeys and verification tools. Confirm they fit this checkout and environment before reuse.
 - Before assigning a check, compare the delta with its code, tests, inputs, dependencies and environment. Name the affected behavior or specific failure hypothesis; run the smallest check that proves it. A new commit or worker alone is not a reason to rerun. Keep `AGENTS.md` red/green requirements; extend an existing test before adding one.
 - Reuse still-applicable passing evidence across commits and roles, including for a gate that accepts it; report its actual SHA. After a failure, investigate the named failure without automatically repeating the full suite. Explicit exact-head gates still bind. Do not duplicate CI locally just for confirmation.
 
@@ -56,7 +58,9 @@ Give a fresh worker the answer or accepted findings and scoped validation after 
 
 ## Stuck workers
 
-If a notification has no report, inspect host status or logs. For `BLOCKED:`, read the report and close the worker as usual. For host `blocked` or `error` without a report, read the reason once and answer or replace the worker. A usage-limit, quota or billing error leaves the model spent for hours, and Pi fails fast on it instead of retrying: treat that chain entry as missing until the reset time the error names; if the error names none, use a 1-hour window. Record the block on the issue as `Quota block <model> until <UTC time> (source: error text | 1-hour default)`. Each new start re-reads these blocks and skips entries still inside their window, so a block never lasts for the whole run by default. An owner message that the model is available again (for example "Opus is back") clears the block at once: record it on the issue, then start with that entry. If a Pi worker continues on a fallback model by itself (its report or the session names the fallback), do not replace it; record the fallback from its report. If it stopped with the quota error, it could not switch (no package on that host, no `.foreman/profile` in its checkout, or chain exhausted): treat it like any other worker, close it and start a fresh one on the role's next entry in the same checkout, naming the fallback on the issue. Its brief names the current branch head and any uncommitted changes, and tells it to continue from them rather than report a preflight mismatch or discard them. That replacement is not a failed attempt. With no entry left, set `needs:owner`. If the host or adapter heartbeat shows no progress, interrupt and give one steering follow-up. After two failures, escalate the lane.
+After roughly 10–15 minutes without a checkable result, ask for the obstacle and next step if the worker hasn't reported them. A failing example or a verified intermediate change counts; activity alone doesn't. This is not a periodic report, timeout or reason to restart. Respect the adapter's wake and recovery rules.
+
+If a notification has no report, inspect host status or logs. For `BLOCKED:`, read the report and close the worker as usual. For host `blocked` or `error` without a report, read the reason once and answer or replace the worker. A usage-limit, quota or billing error leaves the model spent for hours, and Pi fails fast on it instead of retrying: treat that chain entry as missing until the reset time the error names; if the error names none, use a 1-hour window. Record the block on the issue as `Quota block <model> until <UTC time> (source: error text | 1-hour default)`. Each new start re-reads these blocks and skips entries still inside their window, so a block never lasts for the whole run by default. An owner message that the model is available again (for example "Opus is back") clears the block at once: record it on the issue, then start with that entry. If a Pi worker continues on a fallback model by itself (its report or the session names the fallback), do not replace it; record the fallback from its report. If it stopped with the quota error, it could not switch (no package on that host, no `.foreman/profile` in its checkout, or chain exhausted): treat it like any other worker, close it and start a fresh one on the role's next entry in the same checkout, naming the fallback on the issue. Its brief names the current branch head and any uncommitted changes, and tells it to continue from them rather than report a preflight mismatch or discard them. That replacement is not a failed attempt. With no entry left, set `needs:owner`. For a confirmed stall, give one steering follow-up using the adapter. After two failures, escalate the lane.
 
 ## Owner gates
 

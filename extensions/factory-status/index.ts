@@ -1,4 +1,4 @@
-// Foreman status view: widget above the editor + /factory-status overlay. Read-only; GitHub stays the only plan state.
+// Foreman status view: widget above the editor + /foreman-status overlay. Read-only; GitHub stays the only plan state.
 import { homedir } from "node:os";
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { matchesKey, truncateToWidth } from "@earendil-works/pi-tui";
@@ -9,6 +9,7 @@ import {
 	bbWorkers,
 	buildView,
 	herdrWorkers,
+	orcaWorkers,
 	type Issue,
 	parseArgvModel,
 	parseIssue,
@@ -44,10 +45,11 @@ export default function factoryStatus(pi: ExtensionAPI) {
 	let publishing: Promise<void> | undefined;
 	let refreshing: Promise<void> | undefined;
 	let active = false;
-	let forced: boolean | undefined; // /factory-status on|off
+	let forced: boolean | undefined; // /foreman-status on|off
 	let root = "";
 	let repo: { owner: string; name: string } | undefined;
 	let worktrees = new Set<string>();
+	const orca = process.env.ORCA_CLI_COMMAND;
 	let hosts: { hc: boolean; paseo: boolean } = { hc: false, paseo: false };
 	let openIssues: Issue[] = [];
 	let partialOpen = false;
@@ -135,6 +137,26 @@ export default function factoryStatus(pi: ExtensionAPI) {
 				} catch (e) {
 					mark("paseo", e);
 					found.push(...workers.filter((w) => w.host === "paseo"));
+				}
+			}
+			if (orca) {
+				try {
+					const query = async (command: string, ...args: string[]) =>
+						JSON.parse(await exec(orca, ["orchestration", command, "--environment", "local", "--json", ...args])).result;
+					const tasks = await query("task-list");
+					if (!tasks?.runId) throw new Error("no bound Orca run");
+					let cursor: string | undefined;
+					const current: Worker[] = [];
+					do {
+						const page = await query("worker-list", "--run", tasks.runId, ...(cursor ? ["--cursor", cursor] : []));
+						current.push(...orcaWorkers(tasks, page, worktrees));
+						cursor = page.nextCursor;
+					} while (cursor);
+					found.push(...current);
+					mark("orca");
+				} catch (e) {
+					mark("orca", e);
+					found.push(...workers.filter((w) => w.host === "orca"));
 				}
 			}
 			if (process.env.BB_THREAD_ID) {
@@ -259,7 +281,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		if (paseoBlind) notes.push("paseo: no cli, workers not shown");
 		// Q1 must be fresh; Q2 too whenever an epic is shown
 		const github = sources.github?.ok === true && epics.every((e) => epicDetail.has(e)) && (!epics.length || sources.epics?.ok === true);
-		const applicable = ["git", ...(hosts.hc ? ["hc"] : []), ...(hosts.paseo ? ["paseo"] : []), ...(process.env.BB_THREAD_ID ? ["bb"] : [])];
+		const applicable = ["git", ...(hosts.hc ? ["hc"] : []), ...(hosts.paseo ? ["paseo"] : []), ...(orca ? ["orca"] : []), ...(process.env.BB_THREAD_ID ? ["bb"] : [])];
 		const hostsOk = applicable.every((h) => sources[h]?.ok !== false);
 		const workersKnown = !paseoBlind && applicable.every((h) => sources[h]?.at !== undefined);
 		const loading = !sources.github;
@@ -339,7 +361,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		gen++;
 		refreshing = undefined;
 		abort.abort();
-		abort = new AbortController(); // later execs (e.g. /factory-status on) must not inherit the aborted signal
+		abort = new AbortController(); // later execs (e.g. /foreman-status on) must not inherit the aborted signal
 		if (timer) clearInterval(timer);
 		timer = undefined;
 		if (ctx?.mode === "tui") ctx.ui.setWidget(KEY, undefined);
@@ -399,7 +421,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 			await firstTick;
 			stop();
 		}
-		c.ui.notify(view ? ["Foreman status", ...planLines(view)].join("\n") : "factory-status: no data", "info");
+		c.ui.notify(view ? ["Foreman status", ...planLines(view)].join("\n") : "foreman-status: no data", "info");
 	}
 
 	// ---- events ----
@@ -460,7 +482,12 @@ export default function factoryStatus(pi: ExtensionAPI) {
 			}
 		}
 		try {
-			const commands = { herdr: ["hc", "read", "--lines", "30"], paseo: ["paseo", "logs", "--tail", "30"], bb: ["bb", "thread", "output"] };
+			const commands = {
+				herdr: ["hc", "read", "--lines", "30"],
+				paseo: ["paseo", "logs", "--tail", "30"],
+				bb: ["bb", "thread", "output"],
+				orca: [orca!, "orchestration", "worker-read", "--environment", "local", "--limit", "30", "--dispatch"],
+			};
 			const [bin, ...args] = commands[w.host];
 			const output = await exec(bin, [...args, w.id], 5_000);
 			const tail = output.split(/\r?\n/).slice(-20).map((line) => Array.from(line.slice(0, 240), (c) => {
@@ -472,7 +499,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		c.ui.notify(details.join("\n"), "info");
 	}
 
-	pi.registerCommand("factory-status", {
+	pi.registerCommand("foreman-status", {
 		description: "Foreman plan; on | off | refresh | epic <n|auto> | worker [issue]",
 		handler: async (args, c) => {
 			ctx = c;
@@ -498,11 +525,11 @@ export default function factoryStatus(pi: ExtensionAPI) {
 					stop();
 					await clearApp();
 				}
-				c.ui.notify(`factory-status ${cmd}`, "info");
+				c.ui.notify(`foreman-status ${cmd}`, "info");
 				return;
 			}
 			if (!active) {
-				c.ui.notify("factory-status is off here (not a Foreman checkout, or a worker). Use /factory-status on.", "warning");
+				c.ui.notify("foreman-status is off here (not a Foreman checkout, or a worker). Use /foreman-status on.", "warning");
 				return;
 			}
 			if (cmd === "refresh") {

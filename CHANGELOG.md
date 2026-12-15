@@ -4,8 +4,14 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+### Added
+- Local Orca IDE orchestration and Pi worker status. The optional `fast` profile pairs Sonnet 5.5 builders with Astra 6.3 checks. The default remains `mixed`.
+
 ### Changed
+- Keep briefs short, scope work to the approved operating model, report stalled progress, reuse verification setups and bundle fixes for one delta review. To adopt the worker rules in existing projects, rerun `init.sh <repo>` and merge the template with `/foreman-init`. Lane and CI gates are unchanged.
+- Breaking: replace `/factory-` with `/foreman-` in the `init`, `job`, `run`, `upkeep` and `status` commands. There are no aliases. `/foreman` and `/to-issues` are unchanged.
 - The BB status plugin accepts bb 0.51.x and builds against plugin SDK 0.6.216 (`threads.list` now takes `limit`).
+- `mixed` chains: foreman is Astra 6.3 alone at medium; builder starts with Astra 6.3 at low, then GLM 5.4, Sonnet 5.5 and Terra 6.1 at high; reviewer falls back from Astra 6.3 to Sol 6.1 and oracle from Astra 6.3 to Fable 5.2 (both xhigh).
 
 ## 0.7.0 - 2026-12-09
 

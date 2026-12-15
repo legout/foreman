@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepare a GitHub repo for the factory: AGENTS.md with detected commands, labels, profile.
-# Unknown values stay TODO; then run "factory init" in your agent (foreman skill) to fill them.
+# Unknown values stay TODO; then run "/foreman-init" in your agent (foreman skill) to fill them.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 dir=${1:?usage: init.sh <repo-dir> [profile]}
@@ -36,7 +36,7 @@ src=""; for p in project docs/specs docs/adr CONTEXT.md; do [ -e "$p" ] && src+=
 
 mkdir -p .foreman
 out=AGENTS.md
-[ -e AGENTS.md ] && out=.foreman/AGENTS.template.md   # never overwrite: "factory init" merges the rendered template
+[ -e AGENTS.md ] && out=.foreman/AGENTS.template.md   # never overwrite: "/foreman-init" merges the rendered template
 REPO=$repo BRANCH=$branch SETUP=$setup TEST=$test GATE=$gate SOURCES=$sources node -e '
 const fs = require("fs"); let s = fs.readFileSync(process.argv[1], "utf8");
 for (const k of ["REPO", "BRANCH", "SETUP", "TEST", "GATE", "SOURCES"]) s = s.replaceAll("{{" + k + "}}", process.env[k]);
@@ -66,10 +66,10 @@ old=$(cat .foreman/version 2>/dev/null || true)
 echo "$version" > .foreman/version
 echo "labels ready on $repo; profile: $profile; foreman $([ -n "$old" ] && [ "$old" != "$version" ] && echo "$old -> ")$version"
 if grep -qs 'pi-implementation-orchestrator:start' AGENTS.md CLAUDE.md; then
-  echo "found the pi-implementation-orchestrator block: \"factory init\" replaces it (see the README, Migrating from pi-implementation-orchestrator)"
+  echo "found the pi-implementation-orchestrator block: \"/foreman-init\" replaces it (see the README, Migrating from pi-implementation-orchestrator)"
 fi
 if [ "$out" != AGENTS.md ]; then
-  echo "next: ask your agent \"factory init\" to merge $out into AGENTS.md and fill its TODOs"
+  echo "next: ask your agent \"/foreman-init\" to merge $out into AGENTS.md and fill its TODOs"
 elif grep -q TODO AGENTS.md; then
-  echo "next: ask your agent \"factory init\" to fill the remaining TODOs"
+  echo "next: ask your agent \"/foreman-init\" to fill the remaining TODOs"
 fi

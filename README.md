@@ -2,7 +2,7 @@
 
 Foreman turns GitHub issues into reviewed pull requests. One agent session triages the backlog, dispatches workers in isolated worktrees, and squash-merges only when the evidence and CI gates pass. GitHub issues, PRs, and comments are the source of truth; there’s no separate job database.
 
-Use **Herdr**, **Paseo**, or **BB** as the worker host. Foreman and its workers can use different agent CLIs: Pi, Oh My Pi, Claude Code, Codex, OpenCode, or Hermes, depending on the host.
+Use **Herdr**, **Paseo**, **BB**, or **Orca IDE** as the worker host. Foreman and its workers can use different agent CLIs: Pi, Oh My Pi, Claude Code, Codex, OpenCode, or Hermes, depending on the host.
 
 ## Get started
 
@@ -37,11 +37,13 @@ Use the [preset](#choose-or-customise-models) that matches your subscriptions as
 - writes `AGENTS.md`, linked as `CLAUDE.md`, with the setup, test, and CI commands it detects for npm, pnpm, bun, uv, pip, cargo, go, and Makefile. Anything it can’t detect stays `TODO`;
 - leaves an existing `AGENTS.md` or `CLAUDE.md` untouched and writes the [factory template](factory/AGENTS.md) to `.foreman/AGENTS.template.md` instead.
 
-Then run `/factory-init` in Pi (or ask your agent to **factory init**). It fills the `TODO`s or merges the template, and shows you the result before writing. Review the authority section before dispatch: it defines what Foreman may do without asking.
+Then run `/foreman-init` in Pi (or ask your agent to **foreman init**). It fills the `TODO`s or merges the template, and shows you the result before writing. Review the authority section before dispatch: it defines what Foreman may do without asking.
 
 ### 3. Start work
 
-Open an agent in your project inside Herdr, Paseo, or BB. A mid-tier model such as Sonnet or Terra at `high` is enough.
+Open an agent in your project inside Herdr, Paseo, BB, or Orca IDE. A mid-tier model such as Sonnet or Terra at `high` is enough.
+
+**Orca:** start Pi in the project's local Orca Git workspace and run `/foreman-run 42` for issue 42. The [Orca adapter](skills/foreman/references/hosts/orca.md) uses the session CLI (`ORCA_CLI_COMMAND`), supervised child worktrees and wake-ups. No companion plugin is needed. The Pi view matches the bound Run's tasks to local dispatches; GitHub still decides acceptance. On Linux, use `orca-ide` outside Orca, not the `orca` screen reader.
 
 In Pi, `/foreman` activates the role in the current session and loads the `foreman` and `agent-guardrails` skills for subsequent turns. The role survives resume but does not start work or grant permissions. Use `/foreman off` to deactivate it without stopping workers. Factory workers cannot activate the role, and projects still need their own `AGENTS.md` authority grant.
 
@@ -49,19 +51,19 @@ Run one of the commands below to start work. They also work without activating t
 
 | Starting point | What to run |
 |---|---|
-| A small, clear goal within the project’s authority | `/factory-job "Document the existing config options and verify the examples"` starts one standalone issue for one deliverable. Only coordinated work needs an epic (up to five issues, including any required integration check). Work that needs a spec or architectural decision goes to `shape-design` instead. |
-| An approved plan from `write-implementation-plan` | `/to-issues path/to/plan.md` previews the goals for approval, then creates one issue or, for multiple goals, an epic and sub-issues with native GitHub **blocked by** edges. Run `/factory-run` afterward. |
-| Issues already on GitHub | `/factory-run 42 43` runs the selected issues; `/factory-run` without arguments considers the open backlog. For manual issues, follow the [issue template](factory/AGENTS.md): goal, acceptance criteria, agreed evidence, expected files or modules, source, and dependencies. |
-| Cleanup candidates | `/factory-upkeep deslop` or `/factory-upkeep test-diet` proposes issues for owner approval before filing. |
+| A small, clear goal within the project’s authority | `/foreman-job "Document the existing config options and verify the examples"` starts one standalone issue for one deliverable. Only coordinated work needs an epic (up to five issues, including any required integration check). Work that needs a spec or architectural decision goes to `shape-design` instead. |
+| An approved plan from `write-implementation-plan` | `/to-issues path/to/plan.md` previews the goals for approval, then creates one issue or, for multiple goals, an epic and sub-issues with native GitHub **blocked by** edges. Run `/foreman-run` afterward. |
+| Issues already on GitHub | `/foreman-run 42 43` runs the selected issues; `/foreman-run` without arguments considers the open backlog. For manual issues, follow the [issue template](factory/AGENTS.md): goal, acceptance criteria, agreed evidence, expected files or modules, source, and dependencies. |
+| Cleanup candidates | `/foreman-upkeep deslop` or `/foreman-upkeep test-diet` proposes issues for owner approval before filing. |
 
 ## What happens during a run
 
 1. **Baseline:** Foreman checks default-branch CI before dispatch. The baseline goes on the standalone issue or epic; if red, Foreman starts with a baseline fix or asks the owner. Only the same pre-existing check and failure signature can qualify for an exemption, and branch protection still applies.
 2. **Dispatch:** Foreman picks a `quick`, `standard`, `deep`, or read-only `spike` lane. It runs independent tasks in parallel, but won’t start a task with open prerequisites or overlapping write scope. Native dependency edges take precedence over legacy `Depends on #n` text.
-3. **Accept:** Standard workers report the agreed check on GitHub; for a bug with a cheap, stable reproduction they show a failing regression test first. Foreman checks it against each task’s criteria before merging, with independent review and verification where the lane calls for it. When idle, it yields to worker notifications on Herdr, BB, and agent-scoped Paseo, so you can send more instructions. On Paseo it also subscribes to each PR, so failing or passing checks and reviews wake it, and a heartbeat catches workers that hang without reporting.
+3. **Accept:** Standard workers report the agreed check on GitHub; for a bug with a cheap, stable reproduction they show a failing regression test first. Foreman checks it against each task’s criteria before merging, with independent review and verification where the lane calls for it. When idle, it yields to worker notifications on Herdr, BB, Orca, and agent-scoped Paseo, so you can send more instructions. On Paseo it also subscribes to each PR, so failing or passing checks and reviews wake it, and a heartbeat catches workers that hang without reporting.
 4. **Verify the goal:** Where the epic has a final verification issue, a verifier checks the integrated result. If it fails, Foreman can file the missing in-scope work and retry for up to two rounds, then marks `needs:owner`. Out-of-scope decisions go to the owner immediately.
 
-**Watching a run in Pi:** the compact worker list above the editor shows role, issue, status, model and elapsed time where available. It keeps review, CI, owner gates and next issues visible; `/factory-status` opens the full dependency view. Press `d` there or run `/factory-status worker [issue]` to inspect a freshly matched worker, its associated report link when available, and recent output. Workers are matched by attempt-bearing host identity and checkout or parent scope. Legacy names remain visible during migration. The view cannot start, stop, or steer workers.
+**Watching a run in Pi:** the compact worker list above the editor shows role, issue, status, model and elapsed time where available. It keeps review, CI, owner gates and next issues visible; `/foreman-status` opens the full dependency view. Press `d` there or run `/foreman-status worker [issue]` to inspect a freshly matched worker, its associated report link when available, and recent output. Workers are matched by attempt-bearing host identity and checkout or parent scope. Legacy names remain visible during migration. The view cannot start, stop, or steer workers.
 
 **Optional native app status:** BB and Paseo don't render Pi's TUI widget. Install the matching read-only companion on the host if you want live status next to the chat:
 
@@ -70,7 +72,7 @@ Run one of the commands below to start work. They also work without activating t
 | BB 0.51 | Collapsible card above the Foreman thread composer | `./setup.sh --plugins bb` |
 | Paseo 0.18.2+ | Composer pill with a detail panel | `./setup.sh --plugins paseo` on the daemon host (enable plugins in Settings → Plugins) |
 
-Use the updated Foreman Pi package in the parent session. In initialized projects the view starts automatically outside worker sessions; `/factory-status on` and `off` control publication. Without a companion, `/factory-status` still emits a text snapshot in RPC mode where the host displays notifications. BB receives an expiring read-only projection over its plugin RPC. Paseo reads a short-lived owner-only snapshot and requires Pi and the daemon plugin to share the same OS user and `$XDG_STATE_HOME` (or its default). GitHub and host observations remain the sources of truth; neither plugin controls the factory.
+Use the updated Foreman Pi package in the parent session. In initialized projects the view starts automatically outside worker sessions; `/foreman-status on` and `off` control publication. Without a companion, `/foreman-status` still emits a text snapshot in RPC mode where the host displays notifications. BB receives an expiring read-only projection over its plugin RPC. Paseo reads a short-lived owner-only snapshot and requires Pi and the daemon plugin to share the same OS user and `$XDG_STATE_HOME` (or its default). GitHub and host observations remain the sources of truth; neither plugin controls the factory.
 
 **Read-only Pi workers on Paseo:** Pi has no Paseo modes, so a reviewer's read-only rule lives only in its brief. To enforce it, add a derived provider to `~/.paseo/config.json` under `agents.providers`, then run `paseo reload`:
 
@@ -91,6 +93,7 @@ Browse [the preset JSON files](skills/foreman/profiles). Each worker role has an
 | Preset | Use when you have |
 |---|---|
 | `mixed` | Claude, ChatGPT, GLM, and Kimi access (default) |
+| `fast` | Claude Sonnet 5.5 for all builders and writers, GPT-6.3 Astra for coordination, investigation, tests, review and verification. No substitute models. |
 | `chatgpt` | A ChatGPT subscription |
 | `claude` | A Claude subscription |
 | `open-weights` | Direct open-weight providers or CommandCode |
@@ -110,9 +113,11 @@ Edit `.foreman/my-team.json` to match the models available on your host (`pi --l
 
 ## Update
 
+When upgrading from v0.7.0 or earlier, replace `/factory-` with `/foreman-` in runbooks and project instructions for `init`, `job`, `run`, `upkeep` and `status`. The old commands have no aliases. `/foreman` and `/to-issues` are unchanged.
+
 1. Re-run the install command. It updates Foreman, the skills, and the Pi commands for every project.
 2. In each project, re-run `init.sh` without a preset. It keeps `.foreman/profile`, refreshes the labels, and writes the new template to `.foreman/AGENTS.template.md`.
-3. Run `/factory-init` to merge the template into `AGENTS.md`, then commit it.
+3. Run `/foreman-init` to merge the template into `AGENTS.md`, then commit it.
 
 `init.sh` records the version in `.foreman/version`, and `doctor.sh` run from a project root warns when that project is behind the installed Foreman. The [changelog](CHANGELOG.md) says which releases need step 2.
 
@@ -121,9 +126,9 @@ Edit `.foreman/my-team.json` to match the models available on your host (`pi --l
 Per project:
 
 1. Stop the old run's workers. Push or park anything only on local `main`.
-2. Run `init.sh <repo> <preset>`, then `/factory-init`. It flags the `pi-implementation-orchestrator` block, replaces it with the factory sections, keeps your own sections and `project/agents/*.md`, and asks you whether the Foreman may merge. The old block paused before integration.
+2. Run `init.sh <repo> <preset>`, then `/foreman-init`. It flags the `pi-implementation-orchestrator` block, replaces it with the factory sections, keeps your own sections and `project/agents/*.md`, and asks you whether the Foreman may merge. The old block paused before integration.
 3. A candidate branch still in progress: push it as `issue/<n>-<slug>`, file a landing issue that names the commit and its merge conflicts, then file the plan's remaining tasks with `/to-issues` or by hand. Note the switch in the plan's execution model, and close the old tracker record with links to the new issues.
-4. Leave old backlog issues unlabelled; `/factory-run` triages them with you.
+4. Leave old backlog issues unlabelled; `/foreman-run` triages them with you.
 5. Check that the default-branch CI is green before you dispatch. Deploy-only workflows such as Pages are not a PR gate.
 
 Once the last project has moved, clean up the machine: `pi remove git:github.com/legout/pi-implementation-orchestrator`; delete its prompt copies from `~/.pi/agent/prompts/` (`implement`, `integrate`, `plan`, `release`, `research`, `shape`, `setup-implementation-orchestrator`), because `/implement` otherwise still routes into the old flow; delete the `~/.local/bin/pi-orchestrator-init` link; and remove the `orchestrate-implementation` skill. Your specs, ADRs, plans and `CONTEXT.md` stay as they are.

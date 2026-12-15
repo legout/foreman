@@ -7,7 +7,7 @@ The input is an approved plan from `write-implementation-plan`. Map each indepen
 | Plan field | Issue |
 |---|---|
 | Task title | Title |
-| Observable outcome and boundary | **Goal**, non-goals and guarantees |
+| Observable outcome and boundary | **Goal**, supported operating model, guarantees and exclusions; do not turn future scenarios into requirements |
 | Completion criterion and the behavior it proves | **Acceptance criteria** (checkboxes) |
 | Write scope for coordination | **Touches** (expected modules or files; resolve before parallel dispatch) |
 | Prerequisites | **Depends on #n** (the issue numbers of those tasks) |
