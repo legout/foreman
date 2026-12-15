@@ -4,6 +4,8 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-15
+
 ### Added
 - Local Orca IDE orchestration and Pi worker status. The optional `fast` profile pairs Sonnet 5.5 builders with Astra 6.3 checks. The default remains `mixed`.
 
