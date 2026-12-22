@@ -53,7 +53,7 @@ while IFS='|' read -r name color desc; do
 done <<'EOF'
 lane:quick|c2e0c6|Mechanical, no new behavior
 lane:standard|0e8a16|Bounded behavior change, agreed evidence
-lane:deep|5319e7|Tester, builder, review, verify
+lane:deep|5319e7|High risk, independent review and assigned checks
 lane:spike|fbca04|Research before specifying
 status:ready|1d76db|Dispatchable
 status:active|0052cc|Owned by a worker

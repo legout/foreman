@@ -7,25 +7,25 @@ The input is an approved plan from `write-implementation-plan`. Map each indepen
 | Plan field | Issue |
 |---|---|
 | Task title | Title |
-| Observable outcome and boundary | **Goal**, supported operating model, guarantees and exclusions; do not turn future scenarios into requirements |
+| Observable outcome and boundary | **Goal**, supported use, phase if known, first usable path, guarantees and exclusions; keep later goals separate |
 | Completion criterion and the behavior it proves | **Acceptance criteria** (checkboxes) |
 | Write scope for coordination | **Touches** (expected modules or files; resolve before parallel dispatch) |
 | Prerequisites | **Depends on #n** (the issue numbers of those tasks) |
 | Approved plan and goal or step | **Source** |
-| Agreed check, independent expectation or applicable existing evidence | **Validation**; carry it into the brief |
+| Agreed check, independent expectation or applicable existing evidence | **Validation**; include how to try the result, protections needed now and any required independent checks. Carry these into the brief |
 
 Use the plan's risk class if given; otherwise route by the Foreman lane criteria:
 
-- **low risk** → `lane:quick`;
+- **low risk** → `lane:quick` only for mechanical changes without new behavior; otherwise `lane:standard`;
 - **normal risk** → `lane:standard`;
-- **high risk** → `lane:deep`;
+- **high risk** → `lane:deep`; name the failure and why any extra tester or verifier is needed;
 - **final verification**, when required → `lane:deep`, blocked by the implementation issues. Assign only a verifier, not a builder.
 
 Add `ui` or `docs` wherever they fit. Keep an expand → migrate → contract sequence as a chain of dependencies, and never merge its steps into one issue.
 
 ## Steps
 
-1. Show the table of title, lane, and depends-on, and wait for the owner's approval.
+1. Show title, lane, agreed checks and dependencies; wait for the owner's approval.
 2. For one issue, link the plan directly. For several issues, link the plan from an epic and add its children below. Do not invent a verifier ticket for evidence already assigned to a goal.
 
 ## Issues and edges

@@ -37,14 +37,15 @@ ROLE: <role>   ISSUE: #<n> <url>   LANE: <lane>
 ATTEMPT: <uuid>; include Foreman-Attempt and Foreman-SHA in your report.
 WORKTREE: <path or host workspace>  BRANCH: issue/<n>-<slug>  BASE: <sha>
 SKILLS: load <skills> before starting.
-GOAL: <one line>
+GOAL: <one observable outcome; for product work identify the first usable path>
 ACCEPTANCE CRITERIA: <observable outcomes and source references>
-SCOPE: <approved use, write boundary, guarantees and exclusions>
-VALIDATION: <agreed check and independently expected result, or applicable prior evidence; include required lane/project gates>.
+SCOPE: <approved use and phase if known, write boundary, guarantees and exclusions>
+VALIDATION: <how to try it, expected result or applicable evidence, immediate safeguards, assigned gates and time limits>
 DONE WHEN: <criteria met + evidence>; report per your role in AGENTS.md and end the turn. A fresh worker handles any next pass.
 ```
 
-- Point to reusable fixtures, synthetic data, browser journeys and verification tools. Confirm they fit this checkout and environment before reuse.
+- For a usable milestone, ask for one **Preview** via host progress as soon as the real path works on safe data. Relay the command or local steps, expected result and limits to the owner at the first opportunity. Keep the preview local. It neither ends the attempt nor adds an approval stop. Use the existing progress or comment timestamp for time to first demo. If the host lacks interim messages, include it in the report. Never post private paths or credentials on GitHub.
+- Point to reusable fixtures and journeys. Set finite limits on tests, browser scripts and individual waits using project budgets or expected runtime. Track and clean up only worker-owned test servers. A command limit does not cover a stalled model turn.
 - Before assigning a check, compare the delta with its code, tests, inputs, dependencies and environment. Name the affected behavior or specific failure hypothesis; run the smallest check that proves it. A new commit or worker alone is not a reason to rerun. Keep `AGENTS.md` red/green requirements; extend an existing test before adding one.
 - Reuse still-applicable passing evidence across commits and roles, including for a gate that accepts it; report its actual SHA. After a failure, investigate the named failure without automatically repeating the full suite. Explicit exact-head gates still bind. Do not duplicate CI locally just for confirmation.
 
@@ -54,7 +55,7 @@ Workers post evidence on the PR (issue if no PR), or `BLOCKED:` with a question 
 
 Read the current target SHA from GitHub (PR head, pushed issue-branch head, or the pinned verification SHA). For a report on a new attempt, independently verify its association with the assigned worker, then check the raw comment body with `node <skill-dir>/scripts/check-report.mjs <expected-attempt> <target-sha>` via stdin. A mismatch or missing marker is not evidence; obtain a matching report or recheck. Legacy in-flight reports require independent verification of worker and SHA rather than retroactively assigning them an ID. The checker verifies correlation only, not the verdict or criteria.
 
-Give a fresh worker the answer or accepted findings and scoped validation after closing the reporting worker. Use follow-up only to steer a worker still in flight.
+Resolve technical questions within the approved contract with the verified in-flight worker where supported. After a final report, close it per adapter. For follow-up, give a fresh worker the preserved branch, prior evidence, bundled findings and affected checks, not a new full assignment. If findings recur around one interaction, propose a simpler supported flow before another round; changing scope requires approval.
 
 ## Stuck workers
 
@@ -64,7 +65,7 @@ If a notification has no report, inspect host status or logs. For `BLOCKED:`, re
 
 ## Owner gates
 
-Set `needs:owner` and post the question on the issue. Ask the owner directly in the active conversation, with the impact and a recommendation; group questions when practical. Keep independent work moving without assuming an answer. On restart, re-ask unresolved questions. Record answers on GitHub before resuming blocked work.
+Use the explicit grant for small in-scope technical fixes and any preauthorized rounds; never infer permission from silence. For decisions outside it, set `needs:owner` and post the question on the issue. Group related choices, recommend the simplest safe option and give its impact in the conversation. Keep independent work moving. On restart, re-ask unresolved questions. Record answers on GitHub before resuming blocked work.
 
 ## Reviewer brief
 

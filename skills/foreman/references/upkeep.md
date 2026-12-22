@@ -6,4 +6,4 @@ Show the proposals to the owner. For every item the owner approves, file one iss
 
 - **Source**: the approved proposal.
 - **Touches**: the files the item involves.
-- **Label**: `lane:standard`. Use `lane:deep` instead when the item touches persistence or a public contract.
+- **Label**: `lane:standard`. Use `lane:deep` for material risk to data or compatibility. Apply the usual review triggers either way.

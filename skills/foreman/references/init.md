@@ -13,6 +13,8 @@
 
 When `init.sh` found an `AGENTS.md` already there, it wrote the rendered template to `.foreman/AGENTS.template.md` instead. Merge that file into `AGENTS.md`: keep the owner's rules and filled-in Project values, and add or refresh the factory sections. Show the owner the result, write it only after approval, then delete the template.
 
+When upgrading, call out any change to mandatory tester, review or verifier roles. Preserve stricter project rules and all gates for work already assigned. Apply new defaults only to new assignments after owner approval.
+
 Never change the **Authority** section without the owner's explicit approval. Ask about any project rule that narrows it, for example an existing "pause before integration" rule or a tag that publishes a release.
 
 ## Migrating from pi-implementation-orchestrator
