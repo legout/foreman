@@ -8,19 +8,24 @@ import {
 	activationDecision,
 	bbWorkers,
 	buildView,
+	execErrorMessage,
 	herdrWorkers,
+	orcaCommand,
 	orcaWorkers,
+	pickOrcaRunId,
 	type Issue,
 	parseArgvModel,
 	parseIssue,
 	paseoWorkers,
 	planLines,
 	runIssueNumbers,
+	sessionHostSources,
 	type Style,
 	type View,
 	type Worker,
 	widgetLines,
 	workerText,
+	workersKnown,
 } from "./model.ts";
 
 const KEY = "factory-status";
@@ -37,7 +42,7 @@ const qEpics = (nums: number[]) =>
 		.map((n) => `e${n}:issue(number:${n}){ ${FIELDS} subIssuesSummary{total completed} subIssues(first:100){totalCount nodes{ ${FIELDS} }}}`)
 		.join(" ")}}}`;
 
-type Source = { ok?: boolean; error?: string; at?: number };
+type Source = { ok?: boolean; error?: string; at?: number; tried?: boolean };
 
 export default function factoryStatus(pi: ExtensionAPI) {
 	let ctx: ExtensionContext | undefined;
@@ -49,7 +54,9 @@ export default function factoryStatus(pi: ExtensionAPI) {
 	let root = "";
 	let repo: { owner: string; name: string } | undefined;
 	let worktrees = new Set<string>();
-	const orca = process.env.ORCA_CLI_COMMAND;
+	const orca = orcaCommand(process.env);
+	let pollOrca = false;
+	let applicableHosts: string[] = [];
 	let hosts: { hc: boolean; paseo: boolean } = { hc: false, paseo: false };
 	let openIssues: Issue[] = [];
 	let partialOpen = false;
@@ -77,7 +84,7 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		const signal = abort.signal;
 		const r = await pi.exec(cmd, args, { cwd: root || ctx?.cwd, timeout, signal });
 		if (signal.aborted) throw new Error("aborted");
-		if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim().split("\n").pop() || `${cmd} exit ${r.code}`);
+		if (r.code !== 0) throw new Error(execErrorMessage(r.stderr, r.stdout, `${cmd} exit ${r.code}`));
 		return r.stdout;
 	};
 	const has = async (cmd: string) => {
@@ -91,8 +98,8 @@ export default function factoryStatus(pi: ExtensionAPI) {
 	const mark = (name: string, error?: unknown) => {
 		if (error instanceof Error && error.message === "aborted") return; // a stopped generation reports nothing
 		sources[name] = error === undefined
-			? { ok: true, at: Date.now() }
-			: { ...sources[name], ok: false, error: String((error as Error)?.message ?? error).slice(0, 80) };
+			? { ok: true, at: Date.now(), tried: true }
+			: { ...sources[name], ok: false, error: String((error as Error)?.message ?? error).slice(0, 120), tried: true };
 	};
 
 	// ---- collectors ----
@@ -139,19 +146,29 @@ export default function factoryStatus(pi: ExtensionAPI) {
 					found.push(...workers.filter((w) => w.host === "paseo"));
 				}
 			}
-			if (orca) {
+			if (pollOrca && orca) {
 				try {
-					const query = async (command: string, ...args: string[]) =>
-						JSON.parse(await exec(orca, ["orchestration", command, "--environment", "local", "--json", ...args])).result;
-					const tasks = await query("task-list");
-					if (!tasks?.runId) throw new Error("no bound Orca run");
-					let cursor: string | undefined;
+					const query = async (command: string, ...args: string[]) => {
+						const out = JSON.parse(await exec(orca, ["orchestration", command, "--environment", "local", "--json", ...args]));
+						if (out?.ok === false) throw new Error(out?.error?.message || `${command} failed`);
+						return out?.result;
+					};
+					let runId = pickOrcaRunId((await query("run-current").catch(() => ({ runId: null })))?.runId, undefined);
+					if (!runId) {
+						await ensureRepo().catch(() => {});
+						runId = pickOrcaRunId(undefined, (await query("run-list"))?.runs, repo && `${repo.owner}/${repo.name}`);
+					}
 					const current: Worker[] = [];
-					do {
-						const page = await query("worker-list", "--run", tasks.runId, ...(cursor ? ["--cursor", cursor] : []));
-						current.push(...orcaWorkers(tasks, page, worktrees));
-						cursor = page.nextCursor;
-					} while (cursor);
+					if (runId) {
+						const tasks = await query("task-list", "--run", runId);
+						if (!tasks?.runId) throw new Error("no run returned for task-list");
+						let cursor: string | undefined;
+						do {
+							const page = await query("worker-list", "--run", tasks.runId, ...(cursor ? ["--cursor", cursor] : []));
+							current.push(...orcaWorkers(tasks, page, worktrees));
+							cursor = page.nextCursor;
+						} while (cursor);
+					}
 					found.push(...current);
 					mark("orca");
 				} catch (e) {
@@ -281,14 +298,14 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		if (paseoBlind) notes.push("paseo: no cli, workers not shown");
 		// Q1 must be fresh; Q2 too whenever an epic is shown
 		const github = sources.github?.ok === true && epics.every((e) => epicDetail.has(e)) && (!epics.length || sources.epics?.ok === true);
-		const applicable = ["git", ...(hosts.hc ? ["hc"] : []), ...(hosts.paseo ? ["paseo"] : []), ...(orca ? ["orca"] : []), ...(process.env.BB_THREAD_ID ? ["bb"] : [])];
+		const applicable = ["git", ...applicableHosts];
 		const hostsOk = applicable.every((h) => sources[h]?.ok !== false);
-		const workersKnown = !paseoBlind && applicable.every((h) => sources[h]?.at !== undefined);
+		const known = workersKnown(applicable, sources, paseoBlind);
 		const loading = !sources.github;
 		view = buildView({
 			issues: [...byNum.values()],
 			workers,
-			health: { github, hosts: hostsOk, workersKnown },
+			health: { github, hosts: hostsOk, workersKnown: known },
 			partial: partialOpen,
 			epics: epics.filter((e) => byNum.has(e)),
 			pinned: [...runIssues],
@@ -349,7 +366,14 @@ export default function factoryStatus(pi: ExtensionAPI) {
 		const g = gen;
 		abort = new AbortController(); // fresh generation before any exec; the old one stays aborted
 		busy = { gh: false, hosts: false, epics: false };
-		hosts = { hc: await has("hc"), paseo: await has("paseo") };
+		const avail = { hc: await has("hc"), paseo: await has("paseo") };
+		const sessionSources = sessionHostSources(process.env);
+		hosts = {
+			hc: avail.hc && (!sessionSources || sessionSources.includes("hc")),
+			paseo: avail.paseo && (!sessionSources || sessionSources.includes("paseo")),
+		};
+		pollOrca = !!orca && (!sessionSources || sessionSources.includes("orca"));
+		applicableHosts = [...(hosts.hc ? ["hc"] : []), ...(hosts.paseo ? ["paseo"] : []), ...(pollOrca ? ["orca"] : []), ...(process.env.BB_THREAD_ID ? ["bb"] : [])];
 		if (hosts.paseo) await ensureRepo().catch(() => {}); // Paseo workers match the canonical repository label
 		if (!active || g !== gen) return;
 		firstTick = tick(true);

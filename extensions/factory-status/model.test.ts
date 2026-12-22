@@ -3,14 +3,19 @@ import { test } from "node:test";
 import {
 	activationDecision,
 	buildView,
+	execErrorMessage,
 	herdrWorkers,
+	orcaCommand,
 	orcaWorkers,
 	layers,
 	parseArgvModel,
 	parseIssue,
 	paseoWorkers,
+	pickOrcaRunId,
 	runIssueNumbers,
+	sessionHostSources,
 	widgetLines,
+	workersKnown,
 	type Issue,
 	type Worker,
 } from "./model.ts";
@@ -165,4 +170,50 @@ test("widget: running first, then gates, then next", () => {
 	const loading = widgetLines(buildView({ issues, workers: [], health: { ...healthy, workersKnown: false }, epics: [56], partial: true }));
 	assert.match(loading[0], /workers loading/);
 	assert.match(loading[0], /partial/);
+});
+
+test("execErrorMessage: multi-line CLI JSON errors yield a readable reason, not the closing brace", () => {
+	const paseoStderr = JSON.stringify({ error: { code: "DAEMON_NOT_RUNNING", message: "Cannot connect to daemon at home /Users/volker/.paseo: Daemon is not running." } }, null, 2);
+	const msg = execErrorMessage(paseoStderr, "", "paseo exit 1");
+	assert.match(msg, /^DAEMON_NOT_RUNNING: Cannot connect to daemon/);
+	assert(!msg.includes("\n") && msg !== "}");
+	assert.equal(execErrorMessage("Error: boom\n  at foo\n}", "", "x exit 1"), "Error: boom");
+	assert.equal(execErrorMessage("", "", "paseo exit 1"), "paseo exit 1");
+});
+
+test("workersKnown: a failed first poll finishes loading instead of loading forever", () => {
+	assert.equal(workersKnown(["git", "paseo"], { git: { tried: true } }), false); // paseo never attempted
+	const sources = { git: { tried: true }, paseo: { tried: true, ok: false } };
+	assert.equal(workersKnown(["git", "paseo"], sources), true);
+	assert.equal(workersKnown(["git", "paseo"], sources, true), false);
+	const lines = widgetLines(buildView({ issues: [], workers: [], health: { github: true, hosts: false, workersKnown: workersKnown(["git", "paseo"], sources) }, notes: ["paseo: daemon down"] }));
+	assert.match(lines[0], /0 working/);
+	assert(!lines[0].includes("workers loading"));
+	assert.match(lines.at(-1)!, /paseo: daemon down/);
+});
+
+test("sessionHostSources and orcaCommand: poll the session's host and find Orca without ORCA_CLI_COMMAND", () => {
+	assert.deepEqual(sessionHostSources({ ORCA_AGENT_PANE: "p" }), ["orca"]);
+	assert.deepEqual(sessionHostSources({ ORCA_WORKSPACE_ID: "w" }), ["orca"]);
+	assert.deepEqual(sessionHostSources({ PASEO_AGENT_ID: "a" }), ["paseo"]);
+	assert.deepEqual(sessionHostSources({ HC_TERMINAL_ID: "t" }), ["hc"]);
+	assert.deepEqual(sessionHostSources({ BB_THREAD_ID: "b", ORCA_WORKSPACE_ID: "w" }), ["bb"]);
+	assert.equal(sessionHostSources({}), undefined);
+	assert.equal(orcaCommand({ ORCA_CLI_COMMAND: "/custom/orca" }, "darwin"), "/custom/orca");
+	assert.equal(orcaCommand({ ORCA_AGENT_PANE: "p", ORCA_CLI_BIN_DIR: "/Or/Resources/bin" }, "darwin"), "/Or/Resources/bin/orca");
+	assert.equal(orcaCommand({ ORCA_WORKSPACE_ID: "w" }, "linux"), "orca-ide");
+	assert.equal(orcaCommand({ ORCA_WORKSPACE_ID: "w", ORCA_DEV_REPO_ROOT: "/src/orca" }, "linux"), "orca-dev");
+	assert.equal(orcaCommand({}, "darwin"), undefined);
+});
+
+test("pickOrcaRunId: bound run wins, else newest run for this repository", () => {
+	const runs = [
+		{ id: "run_lake", objective: "lake-discover M18" },
+		{ id: "run_fbi", objective: "legout/featherbi every open issue" },
+		{ id: "run_fbi_old", objective: "legout/featherbi older" },
+	];
+	assert.equal(pickOrcaRunId("run_bound", runs, "legout/featherbi"), "run_bound");
+	assert.equal(pickOrcaRunId(null, runs, "legout/featherBI"), "run_fbi");
+	assert.equal(pickOrcaRunId(null, [{ id: "run_x", objective: "legout/featherbi-other scope" }], "legout/featherbi"), undefined);
+	assert.equal(pickOrcaRunId(null, runs, undefined), undefined);
 });

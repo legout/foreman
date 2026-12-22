@@ -33,7 +33,7 @@ export type Worker = {
 };
 export type Gate = "done" | "owner" | "review" | "active" | "waiting" | "ready" | "triage" | "unknown";
 export type Task = { issue: Issue; gate: Gate; waitsOn: number[]; workers: Worker[]; stale: boolean; lane?: string };
-/** github/hosts: last refresh of every source succeeded; workersKnown: every applicable host has answered at least once. */
+/** github/hosts: last refresh of every source succeeded; workersKnown: every applicable host answered (success or error) at least once. */
 export type Health = { github: boolean; hosts: boolean; workersKnown?: boolean };
 export type View = {
 	epics: { issue: Issue; done: number; total: number; tasks: Task[] }[];
@@ -170,6 +170,54 @@ export function activationDecision(o: { hasProfile: boolean; linkedWorktree: boo
 export function runIssueNumbers(text: string): number[] | undefined {
 	const m = /^\/foreman-run\b(.*)$/s.exec(text.trim());
 	return m ? [...m[1].matchAll(/#?(\d+)/g)].map((x) => Number(x[1])) : undefined;
+}
+
+/** Non-zero CLI exit: prefer a JSON error message, else the first line (never just a trailing `}`). */
+export function execErrorMessage(stderr: string, stdout: string, fallback: string): string {
+	const raw = (stderr || stdout).trim();
+	const start = raw.indexOf("{");
+	if (start >= 0) {
+		try {
+			const parsed = JSON.parse(raw.slice(start)) as { error?: { code?: unknown; message?: unknown }; message?: unknown; code?: unknown };
+			const err = parsed?.error ?? parsed;
+			if (typeof err?.message === "string" && err.message) {
+				const code = typeof err.code === "string" && err.code ? `${err.code}: ` : "";
+				return (code + err.message).split(/\r?\n/)[0];
+			}
+		} catch { /* plain-text stderr */ }
+	}
+	return raw.split(/\r?\n/).map((l) => l.trim()).find(Boolean) || fallback;
+}
+
+export function workersKnown(applicable: string[], sources: Record<string, { tried?: boolean } | undefined>, blind = false): boolean {
+	return !blind && applicable.every((h) => sources[h]?.tried === true);
+}
+
+/** Source keys of the host this session runs on (priority as in dispatch.md); undefined outside a host. */
+export function sessionHostSources(env: NodeJS.ProcessEnv): string[] | undefined {
+	if (env.BB_THREAD_ID) return ["bb"];
+	if (env.ORCA_CLI_COMMAND || env.ORCA_AGENT_PANE || env.ORCA_WORKSPACE_ID) return ["orca"];
+	if (env.PASEO_AGENT_ID) return ["paseo"];
+	if (env.HC_TERMINAL_ID) return ["hc"];
+	return undefined;
+}
+
+export function orcaCommand(env: NodeJS.ProcessEnv, platform = process.platform): string | undefined {
+	if (env.ORCA_CLI_COMMAND) return env.ORCA_CLI_COMMAND;
+	if (!env.ORCA_AGENT_PANE && !env.ORCA_WORKSPACE_ID) return undefined;
+	if (env.ORCA_DEV_REPO_ROOT) return "orca-dev";
+	if (platform === "darwin") return env.ORCA_CLI_BIN_DIR ? `${env.ORCA_CLI_BIN_DIR}/orca` : "orca";
+	return "orca-ide"; // never bare `orca` on Linux (GNOME screen reader)
+}
+
+/** Bound run first; otherwise the newest run-list entry for `<owner>/<repo> <scope>`. */
+export function pickOrcaRunId(current: unknown, runs: unknown, slug?: string): string | undefined {
+	if (typeof current === "string" && current) return current;
+	if (!slug || !Array.isArray(runs)) return undefined;
+	const repo = slug.toLowerCase();
+	const hit = runs.find((r: { id?: unknown; objective?: unknown }) => typeof r?.id === "string" && typeof r?.objective === "string"
+		&& (r.objective.toLowerCase() === repo || r.objective.toLowerCase().startsWith(`${repo} `)));
+	return (hit as { id: string } | undefined)?.id;
 }
 
 // ---- view ----

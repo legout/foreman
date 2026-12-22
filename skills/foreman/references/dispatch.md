@@ -7,7 +7,7 @@ Pick the first host whose check passes, then read only its adapter.
 | Host | Detected by | Adapter |
 |---|---|---|
 | BB | `BB_THREAD_ID` is set | [hosts/bb.md](hosts/bb.md) |
-| Orca | `ORCA_CLI_COMMAND` is set in an Orca workspace | [hosts/orca.md](hosts/orca.md) |
+| Orca | `ORCA_CLI_COMMAND`, `ORCA_AGENT_PANE` or `ORCA_WORKSPACE_ID` is set | [hosts/orca.md](hosts/orca.md) |
 | Paseo | `PASEO_AGENT_ID` is set, or the Paseo MCP tools are available | [hosts/paseo.md](hosts/paseo.md) |
 | Herdr | `HC_TERMINAL_ID` is set | [hosts/herdr.md](hosts/herdr.md) |
 

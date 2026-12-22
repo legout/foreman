@@ -1,6 +1,6 @@
 # Host: Orca IDE (local)
 
-Start Foreman inside the project's Orca Git workspace. Use the session's `ORCA_CLI_COMMAND` executable, quoted, for every call. Don't probe bare `orca` on Linux (screen reader). Read `skills get orchestration` from that executable first; its guide and receipts govern supervision. Use `--environment local` throughout. Stop if the workspace, coordinator identity or runtime can't be verified. No paired-server dispatch or terminal automation.
+Start Foreman inside the project's Orca Git workspace. Use the session's `ORCA_CLI_COMMAND` executable, quoted, for every call. If `ORCA_CLI_COMMAND` is unset (for example Pi in an Orca terminal), export it first: `$ORCA_CLI_BIN_DIR/orca` on macOS, `orca-dev` when `ORCA_DEV_REPO_ROOT` is set, `orca-ide` on Linux. Don't probe bare `orca` on Linux (screen reader). Read `skills get orchestration` from that executable first; its guide and receipts govern supervision. Use `--environment local` throughout. Stop if the workspace, coordinator identity or runtime can't be verified. No paired-server dispatch or terminal automation.
 
 ## Run and placement
 

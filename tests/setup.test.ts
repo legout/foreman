@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 function fixture(t: TestContext) {
-	const root = mkdtempSync(join(tmpdir(), "foreman-setup-"));
+	const root = realpathSync(mkdtempSync(join(tmpdir(), "foreman-setup-"))); // setup.sh resolves with pwd -P
 	t.after(() => rmSync(root, { recursive: true, force: true }));
 	const bin = join(root, "bin");
 	const log = join(root, "calls");

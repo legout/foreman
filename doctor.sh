@@ -24,7 +24,7 @@ host() {
   else warn "$name unavailable"; fi
 }
 command -v hc    >/dev/null && host "Herdr" hc ls
-command -v paseo >/dev/null && host "Paseo" paseo status
+command -v paseo >/dev/null && host "Paseo" paseo ls --global --background --json
 command -v bb    >/dev/null && host "BB" bb status --json
 source "$here/orca-cli.sh"
 orca_ready() {
@@ -39,8 +39,13 @@ command -v "$orca_cli" >/dev/null && host "Orca orchestration" orca_ready
 echo "skills (~/.agents/skills)"
 skills=$(grep -oE -- '--skill [a-z-]+' "$here/setup.sh" | cut -d' ' -f2)   # one list: whatever setup.sh installs
 [ -n "$skills" ] || bad "setup.sh" "cannot read the skill list"
+agent_dir=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
 for s in $skills; do
-  [ -f "$HOME/.agents/skills/$s/SKILL.md" ] && ok "$s" || bad "$s" "re-run setup.sh"
+  if [ -f "$HOME/.agents/skills/$s/SKILL.md" ]; then ok "$s"
+  elif [ "$s" = foreman ] && [[ ",$agents," == *,pi,* ]] \
+    && { [ -f "$agent_dir/git/github.com/legout/foreman/skills/foreman/SKILL.md" ] || grep -qs 'legout/foreman' "$agent_dir/settings.json"; }; then
+    ok "$s (pi package)"
+  else bad "$s" "re-run setup.sh"; fi
 done
 
 echo "agent CLIs"
