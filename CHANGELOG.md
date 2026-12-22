@@ -4,6 +4,16 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+## 0.9.1 - 2026-12-22
+
+No re-init needed: the project template and labels are unchanged.
+
+### Fixed
+
+- Factory status no longer stays on `workers loading` forever when a host fails its first poll, and no longer reduces multi-line CLI errors to a trailing `}`.
+- Factory status polls the current session's host, finds Orca under Pi without `ORCA_CLI_COMMAND` and falls back to the repository's newest Orca run when none is bound to the current shell. Host detection in the skill also recognizes `ORCA_AGENT_PANE` / `ORCA_WORKSPACE_ID` and documents setting `ORCA_CLI_COMMAND` (`references/hosts/orca.md`).
+- `doctor.sh` checks Paseo daemon reachability with `paseo ls` instead of `paseo status` (which exits 0 while stopped) and accepts a Pi-package `foreman` skill install.
+
 ## 0.9.0 - 2026-12-22
 
 ### Changed
