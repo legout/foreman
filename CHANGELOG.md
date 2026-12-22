@@ -4,6 +4,8 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-22
+
 ### Changed
 
 - Show the first usable path before acceptance. Deep changes require independent review, with a separate tester or verifier for specific risks or mandatory checks. Existing assignments keep their gates. To adopt between runs, update Foreman, rerun `init.sh <repo>` and merge the template with `/foreman-init` while retaining project-specific requirements.

@@ -1,6 +1,6 @@
 {
   "name": "pi-foreman",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Autonomous Pi software factory: plan to GitHub issues, foreman routes them to lanes and parallel workers on Herdr, Paseo, BB, or Orca; PRs merge on evidence.",
   "keywords": [
     "pi-package"
