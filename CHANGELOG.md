@@ -4,8 +4,10 @@ All notable changes to Foreman. Versions follow [SemVer](https://semver.org/); e
 
 ## Unreleased
 
+## 0.8.1 - 2026-12-22
+
 ### Changed
-- `claude`, `commandcode-*`, `fast` and `mixed` profiles: Claude Sonnet 5.6 and Opus 5.6 replace 5.5. They need Claude Code CLI 2.1.354 or later and a pi model catalog that lists both on `claude-code`; until pi's catalog does, declare them in `models.json`.
+- `claude`, `commandcode-*`, `fast` and `mixed` profiles: Claude Sonnet 5.6 and Opus 5.6 replace 5.5. The `claude-code` models require Claude Code CLI 2.1.354 or later and a current pi model catalog. Availability through Command Code has not been verified.
 
 ## 0.8.0 - 2026-12-15
 
