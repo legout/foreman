@@ -93,7 +93,7 @@ Browse [the preset JSON files](skills/foreman/profiles). Each worker role has an
 | Preset | Use when you have |
 |---|---|
 | `mixed` | Claude, ChatGPT, GLM, and Kimi access (default) |
-| `fast` | Claude Sonnet 5.5 for all builders and writers, GPT-6.3 Astra for coordination, investigation, tests, review and verification. No substitute models. |
+| `fast` | Claude Sonnet 5.6 for all builders and writers, GPT-6.3 Astra for coordination, investigation, tests, review and verification. No substitute models. |
 | `chatgpt` | A ChatGPT subscription |
 | `claude` | A Claude subscription |
 | `open-weights` | Direct open-weight providers or CommandCode |
